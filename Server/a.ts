@@ -18,5 +18,4 @@ class Persona
 let persona1 = new Persona("Marco","Chiapperini")
 
 console.log(persona1.nome)
-
-let michele = "Stupido"
+let michele = "Stupido";
