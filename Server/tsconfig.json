@@ -6,10 +6,4 @@
         "rootDir": "./src",
         "types": ["node"]
     },
-
-    "buildOptions": {
-        
-    }
-
-    
 }

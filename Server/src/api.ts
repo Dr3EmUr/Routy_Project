@@ -11,7 +11,7 @@ function getApiKey() {
 }
 
 /**
- * 
+ * Cerca i posti vicini alla posizione geografica specificata e ne estrae le informazioni specificate
  * @param longitude la longitudine del posto in cui cercare
  * @param latitude la latitudine del posto in cui cercare
  * @param radius La massima distanza dal punto indicato in cui cercare
