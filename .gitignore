@@ -20,5 +20,7 @@ benchmarks/graphs
 # https://git-scm.com/docs/gitignore
 
 # build files
-
 build
+
+# environment
+*.env

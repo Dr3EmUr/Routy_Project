@@ -1,0 +1,15 @@
+{
+    "compilerOptions" : {
+        "rewriteRelativeImportExtensions": true,
+        "allowImportingTsExtensions" : true,
+        "outDir" : "./build",
+        "rootDir": "./src",
+        "types": ["node"]
+    },
+
+    "buildOptions": {
+        
+    }
+
+    
+}
