@@ -1,4 +1,4 @@
-import { Client } from 'pg';
+/*import { Client } from 'pg';
 import dotenv from 'dotenv';
 
 // Carica le variabili d'ambiente dal file .env
@@ -27,4 +27,4 @@ const connectDB = async () => {
     }
 };
 
-connectDB();
+connectDB();*/

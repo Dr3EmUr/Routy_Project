@@ -26,7 +26,7 @@ export function SearchNearby(
     radius: number,
     maxResultCount: number = 20,
     includedTypes = ["cafe", "bar"],
-    fieldMask = "places.displayName,places.formattedAddress"    
+    fieldMask = "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.currentOpeningHours,places.types"    
 )
 {
     const body = {
@@ -76,51 +76,13 @@ export interface LuogoGioco {
     };
 } 
 
-
-//-----------------------------------------------------------------------------------
-// Oggetto: function SearchNearbyPlus
-// Compito: Quello di ampliare le potenzialità della già esisstente funzione SearchNearby con le info che mi servono
-// per creare i punti esperienza e le affinità con gli archetipi prima enunciati
-
-export function SearchNearbyPlus (
-    longitude: number,
-    latitude: number,
-    radius: number,
-    maxResultCount: number = 20,
-    includedTypes = ["cafe", "bar"],
-    //qui si vede la differenza con il codice di Marco
-    fieldMask = "places.id, places.displayName,places.formattedAddress, places.location, places.rating, places.userRatingCount, places.currentOpeningHours, places.types"
-) {
-    const body = {
-        "includedTypes": includedTypes,
-        "maxResultCount": maxResultCount,
-        "locationRestriction": {
-            "circle": {
-            "center": {
-                "latitude": longitude,
-                "longitude": latitude
-            },
-            "radius": radius
-            }
-        }
-        }
-    return fetch("https://places.googleapis.com/v1/places:searchNearby", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "X-Goog-Api-Key": getApiKey(),
-            "X-Goog-FieldMask": fieldMask
-        },
-        body: JSON.stringify(body)
-    })
-}
-
 //-------------------------------------------------------------------------------------------------------
 // Oggetto: funzione elaboraLuoghiConPunti
 // Funzione che prende la risposta JSON di SearchNearbyPlus e la trasforma
 export function elaboraLuoghiConPunti(datiGrezziGoogle: any): LuogoGioco[] {
     // Se Google non trova nulla, restituisci un array vuoto
     if (!datiGrezziGoogle || !datiGrezziGoogle.places) {
+        console.log("Dati non trovati")
         return [];
     }
 
@@ -153,8 +115,7 @@ export function elaboraLuoghiConPunti(datiGrezziGoogle: any): LuogoGioco[] {
             xp += 15;
         }
 
-        // 3. Restituzione dell'oggetto pulito pronto per la mappa
-        return {
+        const out : LuogoGioco = {
             id: place.id,
             nome: place.displayName?.text || "Luogo sconosciuto",
             coordinate: {
@@ -169,5 +130,8 @@ export function elaboraLuoghiConPunti(datiGrezziGoogle: any): LuogoGioco[] {
                 apertoOra: apertoOra
             }
         };
+
+        // 3. Restituzione dell'oggetto pulito pronto per la mappa
+        return out
     });
 }
