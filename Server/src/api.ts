@@ -1,3 +1,5 @@
+import { GoogleGenAI } from "@google/genai";
+
 /**
  * ottiene l'api key dal file .env
  * IMPORTANTE
@@ -8,6 +10,28 @@
 function getApiKey() {
     const key = process.env["API_KEY"]
     return key ? key : ""
+}
+
+/**
+ * ottiene la chiave api per gemini dal file .env
+ * (stesse avvertenze della funzione getApiKey per riprodurre le sue funzionalità
+ * nel vostro ambiente di sviluppo)
+ */
+function getGeminiKey() {
+    const key = process.env["GEMINI_KEY"]
+    return key ? key : ""
+}
+
+export async function callGemini()
+{
+    const geminiClient = new GoogleGenAI({ apiKey: getGeminiKey() })
+    const content = await geminiClient.models.generateContent({
+        model: "gemini-3.5-flash-lite",
+        contents: "Hello!"
+    })
+        
+    console.log(content.text);
+
 }
 
 /**
