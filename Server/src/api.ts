@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import fs from "fs"
 
 /**
  * ottiene l'api key dal file .env
@@ -21,16 +22,33 @@ function getGeminiKey() {
     const key = process.env["GEMINI_KEY"]
     return key ? key : ""
 }
-
-export async function callGemini()
+/**
+ * 
+ * @param text il testo da mandare a gemini insieme all'immagine
+ * @param imgPath il percorso verso l'immagine (e.g. ./src/images/colosseo.jpg)
+ * @returns un GoogleGenAiInteraction che contiene le informazioni della risposta (estraete il testo con sendGeminiImage().output_text) 
+ */
+export async function sendGeminiImage(text : string, imgPath : string)
 {
-    const geminiClient = new GoogleGenAI({ apiKey: getGeminiKey() })
-    const content = await geminiClient.models.generateContent({
+    const geminiClient = new GoogleGenAI({ apiKey: getGeminiKey(), apiVersion: "v1beta"})
+    const imgBytes = fs.readFileSync(imgPath)
+    const imgString = imgBytes.toString("base64")
+    
+    const content = await geminiClient.interactions.create({
         model: "gemini-3.5-flash-lite",
-        contents: "Hello!"
+        input: [{
+            type: "text",
+            text : text
+        },
+            {
+                type: "image",
+                data: imgString,
+                mime_type: "image/jpeg"
+            }
+        ]
     })
         
-    console.log(content.text);
+    return content;
 
 }
 
