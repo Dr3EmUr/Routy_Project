@@ -1,116 +1,112 @@
 package com.dr3emur.routy
 
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import com.dr3emur.routy.ui.theme.RoutyTheme
-import com.google.android.gms.maps.GoogleMapOptions
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.MapStyleOptions
-import com.google.android.gms.maps.model.Tile
-import com.google.android.gms.maps.model.TileProvider
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.GoogleMapComposable
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.Polygon
-import com.google.maps.android.compose.Polyline
-import com.google.maps.android.compose.TileOverlay
-import com.google.maps.android.compose.rememberCameraPositionState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-
-
         setContent {
             RoutyTheme {
-                // A surface container using the 'background' color from the theme
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-
-                   MapScreen()
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    RoutyAppNavigation()
                 }
             }
         }
     }
+}
 
-    @Composable
-    fun MapScreen()
-    {
-        val bari = LatLng(41.1253, 16.8667)
-        val cameraPositionState = rememberCameraPositionState {
-            position = CameraPosition.fromLatLngZoom(bari, 12f)
-        }
+@Composable
+fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
+    val navController = rememberNavController()
 
-
-        GoogleMapOptions()
-
-        GoogleMap(
-            modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState,
-            uiSettings = MapUiSettings(
-                // da riempire in futuro a seconda delle esigenze
-            ),
-            properties = MapProperties(
-                mapStyleOptions = MapStyleOptions.loadRawResourceStyle(this,R.raw.map_style)
+    NavHost(
+        navController = navController,
+        startDestination = "login"
+    ) {
+        // 1. Schermata Login
+        composable("login") {
+            LoginScreen(
+                viewModel = routyViewModel,
+                onLoginSuccess = {
+                    navController.navigate("main") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                },
+                onNavigateToRegister = {
+                    navController.navigate("registrazione")
+                }
             )
-        )
-    }
+        }
 
-    @Composable
-    @GoogleMapComposable
-    fun MyPoliline()
-    {
+        // 2. Schermata Registrazione
+        composable("registrazione") {
+            RegistrazioneScreen(
+                viewModel = routyViewModel,
+                onRegistrationSuccess = {
+                    // Dopo la registrazione avvia il questionario obbligatorio
+                    navController.navigate("questionario") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                },
+                onNavigateBackToLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
 
-        val pointsExample = arrayListOf<LatLng>(
-            LatLng(41.1253, 16.8667),
-            LatLng(41.1263, 16.8667),
-            LatLng(41.1263, 16.8677),
-            LatLng(41.1253, 16.8677)
-        )
-        Polygon(
-            points = pointsExample,
-            fillColor = Color.Red,
-            geodesic = true
-        )
+        // 3. Questionario non skippabile (10 domande, 4 opzioni ciascuna)
+        composable("questionario") {
+            QuestionarioScreen(
+                viewModel = routyViewModel,
+                onQuizCompleted = {
+                    navController.navigate("main") {
+                        popUpTo("questionario") { inclusive = true }
+                    }
+                }
+            )
+        }
 
-    }
+        // 4. Area Principale (parte dalla schermata Mappa)
+        composable("main") {
+            MainContainerScreen(
+                viewModel = routyViewModel,
+                onNavigateToStartTrip = {
+                    navController.navigate("inizia_viaggio")
+                },
+                onNavigateToSettings = {
+                    navController.navigate("impostazioni")
+                }
+            )
+        }
 
+        // 5. Schermata Ricerca Località + R(andom)outy
+        composable("inizia_viaggio") {
+            IniziaViaggioScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
 
-    @Composable
-    fun Greeting(name: String, modifier: Modifier = Modifier) {
-        Text(
-            text = "Hello $name!",
-            modifier = modifier
-        )
-    }
-
-    @Preview(showBackground = true)
-    @Composable
-    fun GreetingPreview() {
-        RoutyTheme {
-            Greeting("Android")
+        // 6. Schermata Impostazioni
+        composable("impostazioni") {
+            ImpostazioniScreen(
+                onBack = { navController.popBackStack() },
+                onLogout = {
+                    routyViewModel.logout()
+                    navController.navigate("login") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
         }
     }
-
-
 }
