@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -16,9 +17,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            RoutyTheme {
+            val routyViewModel: RoutyViewModel = viewModel()
+            RoutyTheme(temaApp = routyViewModel.temaSelezionato) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    RoutyAppNavigation()
+                    RoutyAppNavigation(routyViewModel = routyViewModel)
                 }
             }
         }
@@ -29,11 +31,14 @@ class MainActivity : ComponentActivity() {
 fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
     val navController = rememberNavController()
 
+    val schermataIniziale = remember {
+        if (routyViewModel.utenteCorrente != null) "main" else "login"
+    }
+
     NavHost(
         navController = navController,
-        startDestination = "login"
+        startDestination = schermataIniziale
     ) {
-        // 1. Schermata Login
         composable("login") {
             LoginScreen(
                 viewModel = routyViewModel,
@@ -48,12 +53,10 @@ fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
             )
         }
 
-        // 2. Schermata Registrazione
         composable("registrazione") {
             RegistrazioneScreen(
                 viewModel = routyViewModel,
                 onRegistrationSuccess = {
-                    // Dopo la registrazione avvia il questionario obbligatorio
                     navController.navigate("questionario") {
                         popUpTo("login") { inclusive = true }
                     }
@@ -64,19 +67,17 @@ fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
             )
         }
 
-        // 3. Questionario non skippabile (10 domande, 4 opzioni ciascuna)
         composable("questionario") {
             QuestionarioScreen(
                 viewModel = routyViewModel,
                 onQuizCompleted = {
                     navController.navigate("main") {
-                        popUpTo("questionario") { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 }
             )
         }
 
-        // 4. Area Principale (parte dalla schermata Mappa)
         composable("main") {
             MainContainerScreen(
                 viewModel = routyViewModel,
@@ -89,17 +90,20 @@ fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
             )
         }
 
-        // 5. Schermata Ricerca Località + R(andom)outy
         composable("inizia_viaggio") {
             IniziaViaggioScreen(
+                viewModel = routyViewModel,
                 onBack = { navController.popBackStack() }
             )
         }
 
-        // 6. Schermata Impostazioni
         composable("impostazioni") {
             ImpostazioniScreen(
+                viewModel = routyViewModel,
                 onBack = { navController.popBackStack() },
+                onRepeatQuiz = {
+                    navController.navigate("questionario")
+                },
                 onLogout = {
                     routyViewModel.logout()
                     navController.navigate("login") {

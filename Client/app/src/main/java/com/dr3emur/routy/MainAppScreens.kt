@@ -1,7 +1,11 @@
 package com.dr3emur.routy
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,31 +22,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.MapStyleOptions
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.GoogleMapComposable
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Polygon
-import com.google.maps.android.compose.rememberCameraPositionState
-
-sealed class BottomTab(val route: String, val titolo: String, val icona: ImageVector) {
-    data object Viaggi : BottomTab("tab_viaggi", "Viaggi", Icons.Default.Explore)
-    data object Mappa : BottomTab("tab_mappa", "Mappa", Icons.Default.Map)
-    data object Utente : BottomTab("tab_utente", "Utente", Icons.Default.Person)
-}
+import com.google.maps.android.compose.*
+import kotlin.math.roundToInt
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,272 +43,207 @@ fun MainContainerScreen(
     onNavigateToStartTrip: () -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
-    val bottomNavController = rememberNavController()
-    val tabs = listOf(BottomTab.Viaggi, BottomTab.Mappa, BottomTab.Utente)
-    val navBackStackEntry by bottomNavController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
+    // 0 = Viaggi, 1 = Mappa (schermata iniziale), 2 = Utente
+    var schedaSelezionata by remember { mutableIntStateOf(1) }
+    var menuAperto by remember { mutableStateOf(false) }
 
-    var menuTrePuntiniAperto by remember { mutableStateOf(false) }
+    val isDark = MaterialTheme.colorScheme.background == RoutySfondoScuro
+    val topBarColor = if (isDark) RoutyPetrolioScuro else RoutyPetrolio
+    val bottomBarColor = if (isDark) RoutyBarraScura else RoutyBarraChiara
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Routy",
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                },
-                actions = {
-                    // Icona con i tre puntini nell'angolo in alto a destra
-                    Box {
-                        IconButton(onClick = { menuTrePuntiniAperto = true }) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = "Menu opzioni"
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = menuTrePuntiniAperto,
-                            onDismissRequest = { menuTrePuntiniAperto = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Impostazioni") },
-                                leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                                onClick = {
-                                    menuTrePuntiniAperto = false
-                                    onNavigateToSettings()
-                                }
-                            )
-                        }
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentRoute == tab.route,
-                        onClick = {
-                            if (currentRoute != tab.route) {
-                                bottomNavController.navigate(tab.route) {
-                                    popUpTo(BottomTab.Mappa.route) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
+            Column {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(RoutyVerdeSalvia.copy(alpha = 0.22f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Explore,
+                                    contentDescription = null,
+                                    tint = RoutyVerdeMenta,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
-                        },
-                        icon = { Icon(tab.icona, contentDescription = tab.titolo) },
-                        label = { Text(tab.titolo) }
-                    )
-                }
-            }
-        }
-    ) { innerPadding ->
-        // Schermata iniziale impostata su Mappa come richiesto
-        NavHost(
-            navController = bottomNavController,
-            startDestination = BottomTab.Mappa.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(BottomTab.Viaggi.route) {
-                ViaggiScreen(viewModel = viewModel)
-            }
-            composable(BottomTab.Mappa.route) {
-                MappaScreen(onIniziaViaggioClick = onNavigateToStartTrip)
-            }
-            composable(BottomTab.Utente.route) {
-                UtenteScreen(viewModel = viewModel)
-            }
-        }
-    }
-}
-
-// ============================================================================
-// 1. SCHERMATA MAPPA (Default iniziale)
-// ============================================================================
-// ============================================================================
-// 1. SCHERMATA MAPPA (Default iniziale)
-// ============================================================================
-@Composable
-fun MappaScreen(onIniziaViaggioClick: () -> Unit) {
-    val context = LocalContext.current
-    val bari = LatLng(41.1253, 16.8667)
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(bari, 12f)
-    }
-
-    Box(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        GoogleMap(
-            modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState,
-            uiSettings = MapUiSettings(
-                // Da riempire in futuro a seconda delle esigenze
-            ),
-            properties = MapProperties(
-                mapStyleOptions = MapStyleOptions.loadRawResourceStyle(context, R.raw.map_style)
-            )
-        ) {
-            // Qui dentro puoi disegnare percorsi, marker o poligoni sulla mappa
-            MyPoliline()
-        }
-
-        // Pulsante al centro basso dello schermo sovrapposto alla mappa
-        Button(
-            onClick = onIniziaViaggioClick,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 28.dp)
-                .height(54.dp),
-            shape = RoundedCornerShape(28.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary
-            ),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
-        ) {
-            Icon(Icons.Default.Navigation, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Inizia un viaggio",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
-@Composable
-@GoogleMapComposable
-fun MyPoliline() {
-    val pointsExample = arrayListOf(
-        LatLng(41.1253, 16.8667),
-        LatLng(41.1263, 16.8667),
-        LatLng(41.1263, 16.8677),
-        LatLng(41.1253, 16.8677)
-    )
-    Polygon(
-        points = pointsExample,
-        fillColor = Color.Red.copy(alpha = 0.4f),
-        strokeColor = Color.Red,
-        geodesic = true
-    )
-}
-        // ====================================================================
-        // AREA MAPPA LATO SERVER
-        // TODO: Inserire qui il componente mappa ricevuto dal server
-        // (es. GoogleMap / Mapbox / OpenStreetMap con rendering dei percorsi Routy).
-        // Al momento l'area è lasciata intenzionalmente vuota come segnaposto.
-        // ====================================================================
-
-
-// ============================================================================
-// SCHERMATA SECONDARIA: RICERCA LOCALITÀ + TASTO "R(andom)outy"
-// ============================================================================
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun IniziaViaggioScreen(onBack: () -> Unit) {
-    var queryLocalita by remember { mutableStateOf("") }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Pianifica destinazione") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(20.dp)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Dove vuoi andare?",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Barra di ricerca località
-                OutlinedTextField(
-                    value = queryLocalita,
-                    onValueChange = { queryLocalita = it },
-                    placeholder = { Text("Cerca una località, città o regione...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (queryLocalita.isNotEmpty()) {
-                            IconButton(onClick = { queryLocalita = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Cancella")
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Routy",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = RoutyVerdeSalvia.copy(alpha = 0.20f)
+                            ) {
+                                Text(
+                                    text = "GO EXPLORE",
+                                    color = RoutyVerdeMenta,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
                             }
                         }
                     },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Suggerimenti rapidi (segnaposto per risultati autocomplete server)
-                if (queryLocalita.isNotBlank()) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        ListItem(
-                            headlineContent = { Text(queryLocalita) },
-                            supportingContent = { Text("Tocca per generare percorso personalizzato") },
-                            leadingContent = {
-                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                    actions = {
+                        Box {
+                            IconButton(onClick = { menuAperto = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "Menu opzioni",
+                                    tint = Color.White
+                                )
                             }
-                        )
-                    }
+                            DropdownMenu(
+                                expanded = menuAperto,
+                                onDismissRequest = { menuAperto = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Impostazioni") },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Settings, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        menuAperto = false
+                                        onNavigateToSettings()
+                                    }
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = topBarColor
+                    )
+                )
+                HorizontalDivider(
+                    thickness = 2.dp,
+                    color = RoutyVerdeSalvia.copy(alpha = 0.65f)
+                )
+            }
+        },
+        bottomBar = {
+            Column {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = RoutyVerdeBosco.copy(alpha = 0.25f)
+                )
+                NavigationBar(
+                    containerColor = bottomBarColor,
+                    tonalElevation = 4.dp
+                ) {
+                    val itemColors = NavigationBarItemDefaults.colors(
+                        indicatorColor = if (isDark) RoutyVerdeBosco.copy(alpha = 0.45f) else RoutyVerdeSalvia.copy(alpha = 0.38f),
+                        selectedIconColor = if (isDark) RoutyVerdeMenta else RoutyPetrolio,
+                        selectedTextColor = if (isDark) RoutyVerdeMenta else RoutyPetrolio,
+                        unselectedIconColor = if (isDark) Color(0xFF93ACA6) else RoutyVerdeBosco,
+                        unselectedTextColor = if (isDark) Color(0xFF93ACA6) else RoutyVerdeBosco
+                    )
+
+                    NavigationBarItem(
+                        selected = schedaSelezionata == 0,
+                        onClick = { schedaSelezionata = 0 },
+                        icon = { Icon(Icons.Default.Explore, contentDescription = "Viaggi") },
+                        label = { Text("Viaggi", fontWeight = if (schedaSelezionata == 0) FontWeight.Bold else FontWeight.Medium) },
+                        colors = itemColors
+                    )
+                    NavigationBarItem(
+                        selected = schedaSelezionata == 1,
+                        onClick = { schedaSelezionata = 1 },
+                        icon = { Icon(Icons.Default.Map, contentDescription = "Mappa") },
+                        label = { Text("Mappa", fontWeight = if (schedaSelezionata == 1) FontWeight.Bold else FontWeight.Medium) },
+                        colors = itemColors
+                    )
+                    NavigationBarItem(
+                        selected = schedaSelezionata == 2,
+                        onClick = { schedaSelezionata = 2 },
+                        icon = { Icon(Icons.Default.Person, contentDescription = "Utente") },
+                        label = { Text("Utente", fontWeight = if (schedaSelezionata == 2) FontWeight.Bold else FontWeight.Medium) },
+                        colors = itemColors
+                    )
                 }
             }
+        }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when (schedaSelezionata) {
+                0 -> ViaggiScreen(viewModel = viewModel)
+                1 -> MappaScreen(viewModel = viewModel, onNavigateToStartTrip = onNavigateToStartTrip)
+                2 -> ProfiloScreen(viewModel = viewModel)
+            }
+        }
+    }
+}
 
-            // Tasto in basso con dicitura "R(andom)outy"
-            Button(
-                onClick = {
-                    // TODO: Implementare in futuro la logica "R(andom)outy" che genera
-                    // un itinerario a sorpresa in base alle risposte del questionario utente.
-                    // Per ora questo pulsante non esegue alcuna azione.
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                )
+@Composable
+fun MappaScreen(
+    viewModel: RoutyViewModel,
+    onNavigateToStartTrip: () -> Unit
+) {
+    val bari = LatLng(41.1171, 16.8719)
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(bari, 12f)
+    }
+    val markerState = remember { MarkerState(position = bari) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        GoogleMap(
+            modifier = Modifier.fillMaxSize(),
+            cameraPositionState = cameraPositionState,
+            properties = MapProperties(mapType = viewModel.stileMappa.mapType),
+            uiSettings = MapUiSettings(zoomControlsEnabled = true)
+        ) {
+            Marker(
+                state = markerState,
+                title = "Bari",
+                snippet = "Punto di partenza"
+            )
+        }
+
+        Surface(
+            onClick = onNavigateToStartTrip,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 22.dp)
+                .height(54.dp),
+            shape = RoundedCornerShape(50),
+            color = RoutyPetrolio,
+            border = BorderStroke(1.5.dp, RoutyVerdeSalvia),
+            shadowElevation = 8.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Shuffle, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Default.Navigation,
+                    contentDescription = null,
+                    tint = RoutyVerdeMenta,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "R(andom)outy",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold
+                    text = "Inizia un viaggio",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
         }
     }
 }
 
-// ============================================================================
-// 2. SCHERMATA VIAGGI (Viaggi in corso, Cronologia, Lista dei desideri)
-// ============================================================================
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViaggiScreen(viewModel: RoutyViewModel) {
@@ -331,321 +258,917 @@ fun ViaggiScreen(viewModel: RoutyViewModel) {
         it.categoria == categorie[tabSelezionata].second
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = tabSelezionata) {
-            categorie.forEachIndexed { index, (titolo, _) ->
-                Tab(
-                    selected = tabSelezionata == index,
-                    onClick = { tabSelezionata = index },
-                    text = { Text(titolo, fontWeight = FontWeight.SemiBold) }
-                )
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(viaggiFiltrati) { viaggio ->
-                CardViaggioItem(viaggio = viaggio)
-            }
-        }
-    }
-}
-
-@Composable
-fun CardViaggioItem(viaggio: Viaggio) {
-    val badgeColore = when (viaggio.categoria) {
-        CategoriaViaggio.IN_CORSO -> MaterialTheme.colorScheme.secondaryContainer
-        CategoriaViaggio.CRONOLOGIA -> MaterialTheme.colorScheme.primaryContainer
-        CategoriaViaggio.LISTA_DESIDERI -> Color(0xFFFFE8D6)
-    }
-
-    val iconaCategoria = when (viaggio.categoria) {
-        CategoriaViaggio.IN_CORSO -> Icons.Default.FlightTakeoff
-        CategoriaViaggio.CRONOLOGIA -> Icons.Default.History
-        CategoriaViaggio.LISTA_DESIDERI -> Icons.Default.Favorite
-    }
-
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(badgeColore),
-                contentAlignment = Alignment.Center
+    RoutyWavyBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            PrimaryTabRow(
+                selectedTabIndex = tabSelezionata,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
             ) {
-                Icon(
-                    imageVector = iconaCategoria,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                categorie.forEachIndexed { index, (titolo, _) ->
+                    Tab(
+                        selected = tabSelezionata == index,
+                        onClick = { tabSelezionata = index },
+                        text = { Text(titolo, fontWeight = FontWeight.SemiBold) }
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = viaggio.destinazione,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${viaggio.paese} • ${viaggio.periodo}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${viaggio.tappePreviste} tappe personalizzate",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(viaggiFiltrati) { viaggio ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.25f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = viaggio.destinazione,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${viaggio.paese} • ${viaggio.periodo}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = "${viaggio.tappePreviste} tappe",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-// ============================================================================
-// 3. SCHERMATA UTENTE (Modificabili SOLO nomeUtente e password)
-// ============================================================================
 @Composable
-fun UtenteScreen(viewModel: RoutyViewModel) {
+fun ProfiloScreen(viewModel: RoutyViewModel) {
     val utente = viewModel.utenteCorrente ?: return
 
-    var nuovoNomeUtente by remember(utente) { mutableStateOf(utente.nomeUtente) }
-    var nuovaPassword by remember(utente) { mutableStateOf(utente.password) }
-    var messaggioFeedback by remember { mutableStateOf<String?>(null) }
+    var mostraDialogoModifica by remember { mutableStateOf(false) }
+    var messaggioSuccesso by remember { mutableStateOf<String?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Avatar iniziale
-        Box(
+    // Stati della finestra in sovraimpressione
+    var nuovoNomeUtente by remember { mutableStateOf("") }
+    var nuovaPassword by remember { mutableStateOf("") }
+    var confermaPassword by remember { mutableStateOf("") }
+    var passwordVisibile by remember { mutableStateOf(false) }
+    var confermaPasswordVisibile by remember { mutableStateOf(false) }
+    var erroreDialogo by remember { mutableStateOf<String?>(null) }
+
+    RoutyWavyBackground {
+        Column(
             modifier = Modifier
-                .size(84.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = "${utente.nome.firstOrNull() ?: ""}${utente.cognome.firstOrNull() ?: ""}".uppercase(),
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "${utente.nome} ${utente.cognome}",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Profilo Viaggiatore Routy",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Sezione Dati Anagrafici (NON modificabili)
-        Text(
-            text = "Dati personali (non modificabili)",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        CampoSolaLettura(etichetta = "Nome", valore = utente.nome)
-        CampoSolaLettura(etichetta = "Cognome", valore = utente.cognome)
-        CampoSolaLettura(etichetta = "Data di nascita", valore = utente.dataDiNascita)
-        CampoSolaLettura(etichetta = "Email", valore = utente.email)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Sezione Credenziali (UNICA parte modificabile)
-        Text(
-            text = "Credenziali modificabili",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = nuovoNomeUtente,
-            onValueChange = { nuovoNomeUtente = it; messaggioFeedback = null },
-            label = { Text("Nome utente") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = nuovaPassword,
-            onValueChange = { nuovaPassword = it; messaggioFeedback = null },
-            label = { Text("Password") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        messaggioFeedback?.let {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.tertiary,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Button(
-            onClick = {
-                if (nuovoNomeUtente.isNotBlank() && nuovaPassword.isNotBlank()) {
-                    val successo = viewModel.aggiornaCredenziali(nuovoNomeUtente.trim(), nuovaPassword)
-                    messaggioFeedback = if (successo) {
-                        "Nome utente e password aggiornati!"
-                    } else {
-                        "Nome utente già in uso."
+            // Intestazione profilo
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = RoutyPetrolio)
+            ) {
+                Row(
+                    modifier = Modifier.padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(RoutyVerdeSalvia, RoutyVerdeBosco))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = utente.nome.take(1).uppercase(),
+                            color = Color.White,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
-                } else {
-                    messaggioFeedback = "I campi non possono essere vuoti."
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column {
+                        Text(
+                            text = "${utente.nome} ${utente.cognome}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "@${utente.nomeUtente}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RoutyVerdeMenta
+                        )
+                    }
+                }
+            }
+
+            // Dati anagrafici non modificabili
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.2f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Dati personali", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text("Data di nascita: ${utente.dataDiNascita}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Email: ${utente.email}", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+
+            // Pulsante per aprire la modifica credenziali in sovraimpressione
+            Button(
+                onClick = {
+                    nuovoNomeUtente = ""
+                    nuovaPassword = ""
+                    confermaPassword = ""
+                    passwordVisibile = false
+                    confermaPasswordVisibile = false
+                    erroreDialogo = null
+                    messaggioSuccesso = null
+                    mostraDialogoModifica = true
+                },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null)
+                Spacer(modifier = Modifier.width(10.dp))
+                Text("Modifica credenziali", fontWeight = FontWeight.Bold)
+            }
+
+            // Conferma visiva dopo il salvataggio
+            messaggioSuccesso?.let { testo ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = testo,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Finestra in sovraimpressione per modificare nome utente e/o password
+    if (mostraDialogoModifica) {
+        AlertDialog(
+            onDismissRequest = { mostraDialogoModifica = false },
+            title = {
+                Text(
+                    text = "Modifica credenziali",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Compila i campi che desideri aggiornare:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    OutlinedTextField(
+                        value = nuovoNomeUtente,
+                        onValueChange = { nuovoNomeUtente = it; erroreDialogo = null },
+                        label = { Text("Nuovo nome utente") },
+                        placeholder = { Text(utente.nomeUtente) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = nuovaPassword,
+                        onValueChange = { nuovaPassword = it; erroreDialogo = null },
+                        label = { Text("Nuova password") },
+                        placeholder = { Text("Inserisci password") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        visualTransformation = if (passwordVisibile) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { passwordVisibile = !passwordVisibile }) {
+                                Icon(
+                                    imageVector = if (passwordVisibile) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = "Mostra/Nascondi password"
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = confermaPassword,
+                        onValueChange = { confermaPassword = it; erroreDialogo = null },
+                        label = { Text("Conferma password") },
+                        placeholder = { Text("Ripeti password") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        visualTransformation = if (confermaPasswordVisibile) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { confermaPasswordVisibile = !confermaPasswordVisibile }) {
+                                Icon(
+                                    imageVector = if (confermaPasswordVisibile) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = "Mostra/Nascondi conferma password"
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    erroreDialogo?.let { errore ->
+                        Text(
+                            text = errore,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("Salva modifiche")
-        }
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val nomeInserito = nuovoNomeUtente.trim()
+                        val vuoleCambiarePassword = nuovaPassword.isNotEmpty() || confermaPassword.isNotEmpty()
+
+                        when {
+                            nomeInserito.isEmpty() && !vuoleCambiarePassword -> {
+                                erroreDialogo = "Inserisci un nuovo nome utente o una nuova password."
+                            }
+                            vuoleCambiarePassword && nuovaPassword.isBlank() -> {
+                                erroreDialogo = "La nuova password non può contenere solo spazi."
+                            }
+                            vuoleCambiarePassword && nuovaPassword != confermaPassword -> {
+                                erroreDialogo = "Le password non coincidono."
+                            }
+                            else -> {
+                                val nomeFinale = nomeInserito.ifEmpty { utente.nomeUtente }
+                                val passwordFinale = if (vuoleCambiarePassword) nuovaPassword else utente.password
+
+                                if (nomeFinale == utente.nomeUtente && passwordFinale == utente.password) {
+                                    erroreDialogo = "Nessuna modifica rilevata rispetto ai dati attuali."
+                                } else if (viewModel.aggiornaCredenziali(nomeFinale, passwordFinale)) {
+                                    mostraDialogoModifica = false
+                                    messaggioSuccesso = "Credenziali aggiornate con successo!"
+                                } else {
+                                    erroreDialogo = "Nome utente già utilizzato da un altro account."
+                                }
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Salva")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostraDialogoModifica = false }) {
+                    Text("Annulla")
+                }
+            }
+        )
     }
 }
 
-@Composable
-private fun CampoSolaLettura(etichetta: String, valore: String) {
-    OutlinedTextField(
-        value = valore,
-        onValueChange = {},
-        label = { Text(etichetta) },
-        enabled = false,
-        singleLine = true,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    )
-}
-
-// ============================================================================
-// SCHERMATA IMPOSTAZIONI (Dal menu a 3 puntini in alto a destra)
-// ============================================================================
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ImpostazioniScreen(
-    onBack: () -> Unit,
-    onLogout: () -> Unit
+fun IniziaViaggioScreen(
+    viewModel: RoutyViewModel,
+    onBack: () -> Unit
 ) {
-    var notificheAttive by remember { mutableStateOf(true) }
-    var posizionePrecisa by remember { mutableStateOf(true) }
-    var unitaMiglia by remember { mutableStateOf(false) }
+    var ricerca by remember { mutableStateOf("") }
+    var destinazioneCasuale by remember { mutableStateOf<String?>(null) }
+
+    val meteCasuali = listOf(
+        "Polignano a Mare, Puglia",
+        "Matera, Basilicata",
+        "Val d'Orcia, Toscana",
+        "Cinque Terre, Liguria",
+        "Lago di Braies, Trentino-Alto Adige"
+    )
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Impostazioni") },
+                title = { Text("Nuovo Itinerario", color = Color.White, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro", tint = Color.White)
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = RoutyPetrolio)
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-        ) {
-            ListItem(
-                headlineContent = { Text("Notifiche itinerari") },
-                supportingContent = { Text("Avvisi su tappe e suggerimenti di viaggio") },
-                leadingContent = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                trailingContent = {
-                    Switch(checked = notificheAttive, onCheckedChange = { notificheAttive = it })
-                }
-            )
-            HorizontalDivider()
-
-            ListItem(
-                headlineContent = { Text("GPS ad alta precisione") },
-                supportingContent = { Text("Migliora il tracciamento sulla mappa") },
-                leadingContent = { Icon(Icons.Default.MyLocation, contentDescription = null) },
-                trailingContent = {
-                    Switch(checked = posizionePrecisa, onCheckedChange = { posizionePrecisa = it })
-                }
-            )
-            HorizontalDivider()
-
-            ListItem(
-                headlineContent = { Text("Unità di distanza") },
-                supportingContent = { Text(if (unitaMiglia) "Miglia (mi)" else "Chilometri (km)") },
-                leadingContent = { Icon(Icons.Default.Straighten, contentDescription = null) },
-                trailingContent = {
-                    Switch(checked = unitaMiglia, onCheckedChange = { unitaMiglia = it })
-                }
-            )
-            HorizontalDivider()
-
-            ListItem(
-                headlineContent = { Text("Privacy e Termini di Servizio") },
-                supportingContent = { Text("Gestione dati e preferenze questionario") },
-                leadingContent = { Icon(Icons.Default.PrivacyTip, contentDescription = null) }
-            )
-            HorizontalDivider()
-
-            ListItem(
-                headlineContent = { Text("Versione App") },
-                supportingContent = { Text("Routy Client v1.0.0") },
-                leadingContent = { Icon(Icons.Default.Info, contentDescription = null) }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            OutlinedButton(
-                onClick = onLogout,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        RoutyWavyBackground(modifier = Modifier.padding(padding)) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp)
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Disconnetti (Logout)")
+                OutlinedTextField(
+                    value = ricerca,
+                    onValueChange = { ricerca = it },
+                    label = { Text("Dove vuoi andare?") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // --- INIZIO CODICE DEL PUNTO A ---
+                val testoPulsanteRandom = if (viewModel.isRaggioIllimitato) {
+                    "R(andom)outy • Senza limiti"
+                } else {
+                    "R(andom)outy • Entro ${viewModel.formattaDistanza(viewModel.raggioRandomoutyKm)}"
+                }
+
+                Button(
+                    onClick = { destinazioneCasuale = meteCasuali.random() },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Icon(Icons.Default.Shuffle, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = testoPulsanteRandom,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                destinazioneCasuale?.let { meta ->
+                    val intestazioneMeta = if (viewModel.isRaggioIllimitato) {
+                        "Meta suggerita (nessun limite di distanza):"
+                    } else {
+                        "Meta suggerita entro ${viewModel.formattaDistanza(viewModel.raggioRandomoutyKm)}:"
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = intestazioneMeta,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(meta, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ImpostazioniScreen(
+    viewModel: RoutyViewModel,
+    onBack: () -> Unit,
+    onRepeatQuiz: () -> Unit,
+    onLogout: () -> Unit
+) {
+    val context = LocalContext.current
+    val temaCorrente = viewModel.temaSelezionato
+    val raggioKm = viewModel.raggioRandomoutyKm
+    val unitaCorrente = viewModel.unitaMisura
+    val stileMappaCorrente = viewModel.stileMappa
+
+    var mostraDialogoPrivacy by remember { mutableStateOf(false) }
+    var mostraDialogoTermini by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = "Impostazioni",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Indietro",
+                                tint = Color.White
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = RoutyPetrolio)
+                )
+                HorizontalDivider(thickness = 2.dp, color = RoutyVerdeSalvia.copy(alpha = 0.65f))
+            }
+        }
+    ) { padding ->
+        RoutyWavyBackground(modifier = Modifier.padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                // 1. SEZIONE: ASPETTO E TEMA
+                TitoloSezioneImpostazioni("Aspetto e Tema")
+                CardImpostazioni {
+                    TemaApp.entries.forEachIndexed { index, opzioneTema ->
+                        val selezionato = temaCorrente == opzioneTema
+                        val iconaTema: ImageVector = when (opzioneTema) {
+                            TemaApp.SISTEMA -> Icons.Default.BrightnessAuto
+                            TemaApp.CHIARO -> Icons.Default.LightMode
+                            TemaApp.SCURO -> Icons.Default.DarkMode
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (selezionato) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    else Color.Transparent
+                                )
+                                .clickable { viewModel.cambiaTema(opzioneTema) }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = iconaTema,
+                                contentDescription = null,
+                                tint = if (selezionato) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = opzioneTema.titolo,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (selezionato) FontWeight.Bold else FontWeight.Medium
+                                )
+                                Text(
+                                    text = opzioneTema.descrizione,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            RadioButton(
+                                selected = selezionato,
+                                onClick = { viewModel.cambiaTema(opzioneTema) }
+                            )
+                        }
+
+                        if (index < TemaApp.entries.lastIndex) {
+                            DivisoreCard()
+                        }
+                    }
+                }
+
+                // 2. SEZIONE: PREFERENZE DI ESPLORAZIONE
+                TitoloSezioneImpostazioni("Preferenze di Esplorazione")
+                CardImpostazioni {
+                    // Voce: Ripeti il questionario preferenze
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onRepeatQuiz() }
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Ripeti il questionario preferenze",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Ricalibra le 10 domande per aggiornare i suggerimenti",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    DivisoreCard()
+
+                    // Voce: Raggio di ricerca specifico per R(andom)outy (scatti progressivi + Illimitato)
+                    val stepsDistanza = viewModel.stepDistanzaRandomouty
+                    val indiceSelezionato = remember(raggioKm) {
+                        val idx = stepsDistanza.indexOf(raggioKm)
+                        if (idx >= 0) idx else stepsDistanza.indexOf(25f)
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Shuffle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Distanza ricerca R(andom)outy",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Raggio massimo per le destinazioni casuali",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                modifier = Modifier.width(96.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = viewModel.formattaRaggioRandomouty(),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Slider(
+                            value = indiceSelezionato.toFloat(),
+                            onValueChange = { posizione ->
+                                val nuovoIndice = posizione.roundToInt().coerceIn(0, stepsDistanza.lastIndex)
+                                viewModel.cambiaRaggioRandomouty(stepsDistanza[nuovoIndice])
+                            },
+                            valueRange = 0f..stepsDistanza.lastIndex.toFloat(),
+                            steps = stepsDistanza.size - 2
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = viewModel.formattaDistanza(5f),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "Illimitato",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // 3. SEZIONE: MAPPA E NAVIGAZIONE
+                TitoloSezioneImpostazioni("Mappa e Navigazione")
+                CardImpostazioni {
+                    // Voce: Stile mappa predefinito
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Layers,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Text(
+                                text = "Stile mappa predefinito",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            StileMappa.entries.forEach { stile ->
+                                FilterChip(
+                                    selected = stileMappaCorrente == stile,
+                                    onClick = { viewModel.cambiaStileMappa(stile) },
+                                    label = { Text(stile.titolo) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    DivisoreCard()
+
+                    // Voce: Unità di misura
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Straighten,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Text(
+                                text = "Unità di misura",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            UnitaMisura.entries.forEach { unita ->
+                                FilterChip(
+                                    selected = unitaCorrente == unita,
+                                    onClick = { viewModel.cambiaUnitaMisura(unita) },
+                                    label = { Text(unita.titolo) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 4. SEZIONE: PERMESSI E INFORMAZIONI
+                TitoloSezioneImpostazioni("Permessi e Informazioni")
+                CardImpostazioni {
+                    RigaImpostazioneCliccabile(
+                        icona = Icons.Default.AdminPanelSettings,
+                        titolo = "Permessi dispositivo",
+                        sottotitolo = "Gestisci accesso a GPS e Fotocamera nelle impostazioni Android",
+                        onClick = {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                            }
+                            context.startActivity(intent)
+                        }
+                    )
+
+                    DivisoreCard()
+
+                    RigaImpostazioneCliccabile(
+                        icona = Icons.Default.PrivacyTip,
+                        titolo = "Informativa sulla privacy",
+                        sottotitolo = "Come proteggiamo i tuoi dati e le tue preferenze di viaggio",
+                        onClick = { mostraDialogoPrivacy = true }
+                    )
+
+                    DivisoreCard()
+
+                    RigaImpostazioneCliccabile(
+                        icona = Icons.Default.Description,
+                        titolo = "Termini di servizio",
+                        sottotitolo = "Condizioni d'uso dell'applicazione Routy",
+                        onClick = { mostraDialogoTermini = true }
+                    )
+
+                    DivisoreCard()
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Versione applicazione",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Routy v1.0.0 • Go Explore",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // 5. SEZIONE: ACCOUNT
+                TitoloSezioneImpostazioni("Account")
+                Button(
+                    onClick = onLogout,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Disconnetti dall'account", fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+    }
+
+    if (mostraDialogoPrivacy) {
+        AlertDialog(
+            onDismissRequest = { mostraDialogoPrivacy = false },
+            title = { Text("Informativa sulla privacy", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Routy utilizza le risposte del tuo questionario, la posizione GPS e le foto scansionate esclusivamente per generare itinerari personalizzati e riconoscere i luoghi di interesse. I tuoi dati non vengono ceduti a terzi."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { mostraDialogoPrivacy = false }) {
+                    Text("Ho capito")
+                }
+            }
+        )
+    }
+
+    if (mostraDialogoTermini) {
+        AlertDialog(
+            onDismissRequest = { mostraDialogoTermini = false },
+            title = { Text("Termini di servizio", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Gli itinerari, le distanze e le informazioni suggerite da Routy hanno scopo informativo e di supporto all'esplorazione. Verifica sempre orari di apertura, accessibilità e condizioni meteo prima di metterti in viaggio."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { mostraDialogoTermini = false }) {
+                    Text("Chiudi")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun TitoloSezioneImpostazioni(titolo: String) {
+    Text(
+        text = titolo,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary
+    )
+}
+
+@Composable
+private fun CardImpostazioni(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.25f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(8.dp), content = content)
+    }
+}
+
+@Composable
+private fun DivisoreCard() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 12.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    )
+}
+
+@Composable
+private fun RigaImpostazioneCliccabile(
+    icona: ImageVector,
+    titolo: String,
+    sottotitolo: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icona,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = titolo,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = sottotitolo,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
