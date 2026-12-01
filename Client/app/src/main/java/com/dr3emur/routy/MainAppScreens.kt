@@ -1,11 +1,19 @@
 package com.dr3emur.routy
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -25,16 +34,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
 import kotlin.math.roundToInt
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -191,24 +205,85 @@ fun MappaScreen(
     viewModel: RoutyViewModel,
     onNavigateToStartTrip: () -> Unit
 ) {
+    val context = LocalContext.current
     val bari = LatLng(41.1171, 16.8719)
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(bari, 12f)
     }
     val markerState = remember { MarkerState(position = bari) }
 
+    var haPermessoPosizione by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    val launcherPermessiGps = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permessi ->
+        haPermessoPosizione = permessi[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permessi[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+    }
+
+    LaunchedEffect(Unit) {
+        if (!haPermessoPosizione) {
+            launcherPermessiGps.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(mapType = viewModel.stileMappa.mapType),
-            uiSettings = MapUiSettings(zoomControlsEnabled = true)
+            properties = MapProperties(
+                mapType = viewModel.stileMappa.mapType,
+                isMyLocationEnabled = haPermessoPosizione
+            ),
+            uiSettings = MapUiSettings(
+                zoomControlsEnabled = true,
+                myLocationButtonEnabled = haPermessoPosizione
+            )
         ) {
             Marker(
                 state = markerState,
                 title = "Bari",
                 snippet = "Punto di partenza"
             )
+        }
+
+        if (!haPermessoPosizione) {
+            SmallFloatingActionButton(
+                onClick = {
+                    launcherPermessiGps.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp),
+                containerColor = RoutyPetrolio,
+                contentColor = RoutyVerdeMenta
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MyLocation,
+                    contentDescription = "Attiva posizione"
+                )
+            }
         }
 
         Surface(
@@ -327,14 +402,25 @@ fun ViaggiScreen(viewModel: RoutyViewModel) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ProfiloScreen(viewModel: RoutyViewModel) {
     val utente = viewModel.utenteCorrente ?: return
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
 
+    // Calcolo stato livello ed esperienza corrente
+    val statoLivello = remember(utente.expTotali) {
+        RoutyProgressioneExp.calcolaStatoLivello(utente.expTotali)
+    }
+    val viaggiCompletatiCount = viewModel.listaViaggi.count { it.categoria == CategoriaViaggio.CRONOLOGIA }
+
+    // Stato per popup descrizione badge (tenendo premuto)
+    var badgeIspezionato by remember { mutableStateOf<Pair<BadgeDefinizione, Boolean>?>(null) }
+
+    // Stati per modifica credenziali
     var mostraDialogoModifica by remember { mutableStateOf(false) }
     var messaggioSuccesso by remember { mutableStateOf<String?>(null) }
-
-    // Stati della finestra in sovraimpressione
     var nuovoNomeUtente by remember { mutableStateOf("") }
     var nuovaPassword by remember { mutableStateOf("") }
     var confermaPassword by remember { mutableStateOf("") }
@@ -350,7 +436,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Intestazione profilo
+            // 1. INTESTAZIONE PROFILO CON RANGO ATTUALE
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -362,7 +448,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(58.dp)
                             .clip(CircleShape)
                             .background(Brush.linearGradient(listOf(RoutyVerdeSalvia, RoutyVerdeBosco))),
                         contentAlignment = Alignment.Center
@@ -375,7 +461,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                         )
                     }
                     Spacer(modifier = Modifier.width(16.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "${utente.nome} ${utente.cognome}",
                             style = MaterialTheme.typography.titleLarge,
@@ -387,11 +473,201 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                             style = MaterialTheme.typography.bodyMedium,
                             color = RoutyVerdeMenta
                         )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = RoutyVerdeSalvia.copy(alpha = 0.24f),
+                            border = BorderStroke(1.dp, RoutyVerdeSalvia.copy(alpha = 0.6f))
+                        ) {
+                            Text(
+                                text = statoLivello.titoloRango.uppercase(),
+                                color = RoutyVerdeMenta,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            // Dati anagrafici non modificabili
+            // 2. BARRA ESPERIENZA E LIVELLO (0 - 100 MAX)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.28f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = RoutyPetrolio
+                            ) {
+                                Text(
+                                    text = if (statoLivello.isLivelloMax) "LV. 100 (MAX)" else "LV. ${statoLivello.livello}",
+                                    color = RoutyVerdeMenta,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = statoLivello.titoloRango,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Text(
+                            text = "${statoLivello.expTotali} EXP",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    // Barra di avanzamento del livello corrente
+                    LinearProgressIndicator(
+                        progress = { statoLivello.progressoLivello },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = RoutyVerdeSalvia,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (statoLivello.isLivelloMax) {
+                            Text(
+                                text = "Livello massimo raggiunto!",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "MAX",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Text(
+                                text = "Prossimo livello: Lv. ${statoLivello.livello + 1}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "${statoLivello.expNelLivelloCorrente} / ${statoLivello.expNecessariaProssimoLivello} EXP",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. SEZIONE BADGE (A COLORI SE SBLOCCATI, BIANCO E NERO SE BLOCCATI)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.25f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val listaBadge = CatalogoBadgeRouty.tuttiIBadge
+                    val sbloccatiCount = listaBadge.count {
+                        CatalogoBadgeRouty.isBadgeSbloccato(it, statoLivello.livello, viaggiCompletatiCount)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Badge Viaggiatore",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = "$sbloccatiCount / ${listaBadge.size}",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+
+                    // Griglia a 2 colonne dei badge
+                    listaBadge.chunked(2).forEach { rigaBadge ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rigaBadge.forEach { badge ->
+                                val sbloccato = CatalogoBadgeRouty.isBadgeSbloccato(
+                                    badge = badge,
+                                    livelloUtente = statoLivello.livello,
+                                    viaggiCompletati = viaggiCompletatiCount
+                                )
+
+                                BadgeTileItem(
+                                    badge = badge,
+                                    sbloccato = sbloccato,
+                                    modifier = Modifier.weight(1f),
+                                    onShortClick = {
+                                        Toast.makeText(
+                                            context,
+                                            "Tieni premuto su \"${badge.nome}\" per i dettagli",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    },
+                                    onLongPress = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        badgeIspezionato = badge to sbloccato
+                                    }
+                                )
+                            }
+                            if (rigaBadge.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. DATI PERSONALI (SPOSTATI IN BASSO)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -405,7 +681,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                 }
             }
 
-            // Pulsante per aprire la modifica credenziali in sovraimpressione
+            // 5. PULSANTE MODIFICA CREDENZIALI (SPOSTATO IN BASSO)
             Button(
                 onClick = {
                     nuovoNomeUtente = ""
@@ -427,7 +703,6 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                 Text("Modifica credenziali", fontWeight = FontWeight.Bold)
             }
 
-            // Conferma visiva dopo il salvataggio
             messaggioSuccesso?.let { testo ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -453,10 +728,82 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 
-    // Finestra in sovraimpressione per modificare nome utente e/o password
+    // POPUP DESCRIZIONE BADGE (AL RILASCIO / PRESSIONE PROLUNGATA)
+    badgeIspezionato?.let { (badge, sbloccato) ->
+        val (iconaBadge, coloreAccent) = ottieniStileVisivoBadge(badge.id)
+
+        AlertDialog(
+            onDismissRequest = { badgeIspezionato = null },
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (sbloccato) coloreAccent.copy(alpha = 0.18f)
+                            else Color(0xFF7D8583).copy(alpha = 0.16f)
+                        )
+                        .border(
+                            width = 2.dp,
+                            color = if (sbloccato) coloreAccent else Color(0xFF7D8583),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = iconaBadge,
+                        contentDescription = null,
+                        tint = if (sbloccato) coloreAccent else Color(0xFF7D8583),
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            },
+            title = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = badge.nome,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (sbloccato) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = if (sbloccato) "SBLOCCATO • ${badge.requisitoBreve}" else "BLOCCATO • ${badge.requisitoBreve}",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sbloccato) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
+            text = {
+                Text(
+                    text = badge.descrizioneSblocco,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { badgeIspezionato = null }) {
+                    Text("Chiudi", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    // FINESTRA IN SOVRAIMPRESSIONE MODIFICA CREDENZIALI
     if (mostraDialogoModifica) {
         AlertDialog(
             onDismissRequest = { mostraDialogoModifica = false },
@@ -503,6 +850,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    IndicatoreSicurezzaPassword(password = nuovaPassword)
 
                     OutlinedTextField(
                         value = confermaPassword,
@@ -543,8 +891,8 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                             nomeInserito.isEmpty() && !vuoleCambiarePassword -> {
                                 erroreDialogo = "Inserisci un nuovo nome utente o una nuova password."
                             }
-                            vuoleCambiarePassword && nuovaPassword.isBlank() -> {
-                                erroreDialogo = "La nuova password non può contenere solo spazi."
+                            vuoleCambiarePassword && RoutyPasswordValidator.valida(nuovaPassword) != null -> {
+                                erroreDialogo = RoutyPasswordValidator.valida(nuovaPassword)
                             }
                             vuoleCambiarePassword && nuovaPassword != confermaPassword -> {
                                 erroreDialogo = "Le password non coincidono."
@@ -555,11 +903,14 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
 
                                 if (nomeFinale == utente.nomeUtente && passwordFinale == utente.password) {
                                     erroreDialogo = "Nessuna modifica rilevata rispetto ai dati attuali."
-                                } else if (viewModel.aggiornaCredenziali(nomeFinale, passwordFinale)) {
-                                    mostraDialogoModifica = false
-                                    messaggioSuccesso = "Credenziali aggiornate con successo!"
                                 } else {
-                                    erroreDialogo = "Nome utente già utilizzato da un altro account."
+                                    val erroreSalvataggio = viewModel.aggiornaCredenziali(nomeFinale, passwordFinale)
+                                    if (erroreSalvataggio == null) {
+                                        mostraDialogoModifica = false
+                                        messaggioSuccesso = "Credenziali aggiornate con successo!"
+                                    } else {
+                                        erroreDialogo = erroreSalvataggio
+                                    }
                                 }
                             }
                         }
@@ -575,6 +926,205 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                 }
             }
         )
+    }
+}
+@Composable
+fun IndicatoreSicurezzaPassword(
+    password: String,
+    modifier: Modifier = Modifier
+) {
+    if (password.isEmpty()) return
+
+    val analisi = remember(password) { RoutyPasswordValidator.analizza(password) }
+    val coloreBarra = when {
+        !analisi.nessunSpazio || analisi.requisitiSoddisfatti <= 2 -> MaterialTheme.colorScheme.error
+        analisi.requisitiSoddisfatti <= 4 -> Color(0xFFD9822B) // Ambra
+        else -> RoutyVerdeBosco
+    }
+
+    val requisiti = listOf(
+        "8+ caratteri" to analisi.haLunghezzaMinima,
+        "Maiuscola (A-Z)" to analisi.haMaiuscola,
+        "Minuscola (a-z)" to analisi.haMinuscola,
+        "Numero (0-9)" to analisi.haNumero,
+        "Simbolo (!@#$)" to analisi.haCarattereSpeciale
+    )
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Sicurezza password",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = analisi.etichettaSicurezza,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = coloreBarra
+            )
+        }
+
+        LinearProgressIndicator(
+            progress = { analisi.progressoSicurezza },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(50)),
+            color = coloreBarra,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+
+        // Griglia compatta a 2 colonne dei 5 requisiti
+        requisiti.chunked(2).forEach { coppia ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                coppia.forEach { (etichetta, soddisfatto) ->
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (soddisfatto) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                            contentDescription = null,
+                            tint = if (soddisfatto) RoutyVerdeBosco else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = etichetta,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (soddisfatto) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (coppia.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BadgeTileItem(
+    badge: BadgeDefinizione,
+    sbloccato: Boolean,
+    modifier: Modifier = Modifier,
+    onShortClick: () -> Unit,
+    onLongPress: () -> Unit
+) {
+    val isDark = MaterialTheme.colorScheme.background == RoutySfondoScuro
+    val (iconaBadge, coloreVivo) = ottieniStileVisivoBadge(badge.id)
+
+    // Scala di grigi (bianco e nero) per i badge non ancora sbloccati
+    val coloreGrigioIcona = if (isDark) Color(0xFF7D8583) else Color(0xFF8A918F)
+    val coloreGrigioSfondo = if (isDark) Color(0xFF1F2625) else Color(0xFFECEFEE)
+    val coloreGrigioBordo = if (isDark) Color(0xFF394240) else Color(0xFFC8CECC)
+
+    val colorePrincipale = if (sbloccato) coloreVivo else coloreGrigioIcona
+    val sfondoCard = if (sbloccato) coloreVivo.copy(alpha = if (isDark) 0.16f else 0.10f) else coloreGrigioSfondo
+    val bordoCard = if (sbloccato) coloreVivo.copy(alpha = 0.55f) else coloreGrigioBordo
+
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .combinedClickable(
+                onClick = onShortClick,
+                onLongClick = onLongPress
+            ),
+        shape = RoundedCornerShape(14.dp),
+        color = sfondoCard,
+        border = BorderStroke(1.2.dp, bordoCard)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(colorePrincipale.copy(alpha = if (sbloccato) 0.22f else 0.15f))
+                        .border(1.5.dp, colorePrincipale, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = iconaBadge,
+                        contentDescription = badge.nome,
+                        tint = colorePrincipale,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+
+                if (!sbloccato) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(if (isDark) Color(0xFF2B3331) else Color(0xFFD5DBD9))
+                            .border(1.dp, coloreGrigioBordo, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = "Bloccato",
+                            tint = coloreGrigioIcona,
+                            modifier = Modifier.size(10.dp)
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = badge.nome,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (sbloccato) FontWeight.Bold else FontWeight.Medium,
+                color = if (sbloccato) MaterialTheme.colorScheme.onSurface else coloreGrigioIcona,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (sbloccato) coloreVivo.copy(alpha = 0.20f) else coloreGrigioBordo.copy(alpha = 0.35f)
+            ) {
+                Text(
+                    text = badge.requisitoBreve,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (sbloccato) coloreVivo else coloreGrigioIcona
+                )
+            }
+        }
+    }
+}
+
+private fun ottieniStileVisivoBadge(badgeId: String): Pair<ImageVector, Color> {
+    return when (badgeId) {
+        "rank_turista" -> Icons.Default.Place to Color(0xFF6B9E5B)         // Verde Salvia
+        "rank_viandante" -> Icons.AutoMirrored.Filled.DirectionsWalk to Color(0xFF2E7D5B) // Verde Bosco
+        "rank_esploratore" -> Icons.Default.Explore to Color(0xFF1F6E75)    // Verde Petrolio brillante
+        "rank_navigatore" -> Icons.Default.Navigation to Color(0xFF2374AB)  // Blu Oceano
+        "rank_pioniere" -> Icons.Default.Terrain to Color(0xFFD97724)       // Ambra / Rame
+        "rank_maestro_rotta" -> Icons.Default.EmojiEvents to Color(0xFFD4A017) // Oro
+        else -> Icons.Default.WorkspacePremium to RoutyVerdeSalvia
     }
 }
 
@@ -624,7 +1174,6 @@ fun IniziaViaggioScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // --- INIZIO CODICE DEL PUNTO A ---
                 val testoPulsanteRandom = if (viewModel.isRaggioIllimitato) {
                     "R(andom)outy • Senza limiti"
                 } else {
@@ -779,7 +1328,6 @@ fun ImpostazioniScreen(
                 // 2. SEZIONE: PREFERENZE DI ESPLORAZIONE
                 TitoloSezioneImpostazioni("Preferenze di Esplorazione")
                 CardImpostazioni {
-                    // Voce: Ripeti il questionario preferenze
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -815,7 +1363,6 @@ fun ImpostazioniScreen(
 
                     DivisoreCard()
 
-                    // Voce: Raggio di ricerca specifico per R(andom)outy (scatti progressivi + Illimitato)
                     val stepsDistanza = viewModel.stepDistanzaRandomouty
                     val indiceSelezionato = remember(raggioKm) {
                         val idx = stepsDistanza.indexOf(raggioKm)
@@ -908,7 +1455,6 @@ fun ImpostazioniScreen(
                 // 3. SEZIONE: MAPPA E NAVIGAZIONE
                 TitoloSezioneImpostazioni("Mappa e Navigazione")
                 CardImpostazioni {
-                    // Voce: Stile mappa predefinito
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -945,7 +1491,6 @@ fun ImpostazioniScreen(
 
                     DivisoreCard()
 
-                    // Voce: Unità di misura
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

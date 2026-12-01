@@ -250,6 +250,7 @@ fun RegistrazioneScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
             )
+            IndicatoreSicurezzaPassword(password = password)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
@@ -272,6 +273,7 @@ fun RegistrazioneScreen(
 
             Button(
                 onClick = {
+                    val errorePassword = RoutyPasswordValidator.valida(password)
                     when {
                         nome.isBlank() || cognome.isBlank() || dataDiNascita.isBlank() ||
                                 nomeUtente.isBlank() || email.isBlank() || password.isBlank() -> {
