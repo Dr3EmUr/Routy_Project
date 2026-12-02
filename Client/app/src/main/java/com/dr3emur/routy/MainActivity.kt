@@ -4,34 +4,23 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.dr3emur.routy.ui.theme.RoutyTheme
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.rememberCameraPositionState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-
-
         setContent {
-            RoutyTheme {
-                // A surface container using the 'background' color from the theme
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-
-                    MapScreen()
+            val routyViewModel: RoutyViewModel = viewModel()
+            RoutyTheme(temaApp = routyViewModel.temaSelezionato) {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    RoutyAppNavigation(routyViewModel = routyViewModel)
                 }
             }
         }
@@ -39,31 +28,89 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MapScreen()
-{
-    val bari = LatLng(41.1253, 16.8667)
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(bari, 12f)
+fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
+    val navController = rememberNavController()
+
+    val schermataIniziale = remember {
+        if (routyViewModel.utenteCorrente != null) "main" else "login"
     }
 
-    GoogleMap(
-        modifier = Modifier.fillMaxSize(),
-        cameraPositionState = cameraPositionState
-    )
-}
+    NavHost(
+        navController = navController,
+        startDestination = schermataIniziale
+    ) {
+        composable("login") {
+            LoginScreen(
+                viewModel = routyViewModel,
+                onLoginSuccess = {
+                    navController.navigate("main") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                },
+                onNavigateToRegister = {
+                    navController.navigate("registrazione")
+                }
+            )
+        }
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+        composable("registrazione") {
+            RegistrazioneScreen(
+                viewModel = routyViewModel,
+                onRegistrationSuccess = {
+                    navController.navigate("questionario") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                },
+                onNavigateBackToLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    RoutyTheme {
-        Greeting("Android")
+        composable("questionario") {
+            QuestionarioScreen(
+                viewModel = routyViewModel,
+                onQuizCompleted = {
+                    navController.navigate("main") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable("main") {
+            MainContainerScreen(
+                viewModel = routyViewModel,
+                onNavigateToStartTrip = {
+                    navController.navigate("inizia_viaggio")
+                },
+                onNavigateToSettings = {
+                    navController.navigate("impostazioni")
+                }
+            )
+        }
+
+        composable("inizia_viaggio") {
+            IniziaViaggioScreen(
+                viewModel = routyViewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("impostazioni") {
+            ImpostazioniScreen(
+                viewModel = routyViewModel,
+                onBack = { navController.popBackStack() },
+                onRepeatQuiz = {
+                    navController.navigate("questionario")
+                },
+                onLogout = {
+                    routyViewModel.logout()
+                    navController.navigate("login") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
+        }
     }
 }
