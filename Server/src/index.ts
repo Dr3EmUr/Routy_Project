@@ -1,12 +1,13 @@
-import { elaboraLuoghiConPunti, SearchNearby, sendGeminiImage } from "./api.ts";
+import express from "express"  
+import { getServerPort } from "./env";
 
-// esempio di utilizzo della funzione sendGeminiImage()
-try {
-    const res = await sendGeminiImage("descrivi questa immagine", "./src/images/colosseo.jpg");
-    console.log(res.output_text)
-}
-catch (ex)
-{
-    console.log("something went wrong with the gemini request: ")
-    console.log(ex)
-}
+const app = express()
+const port = getServerPort();
+
+app.use(express.json())
+
+// server stuff
+
+app.listen(port, () => {
+    console.log(`Server listening at http://localhost:${port}`);
+})

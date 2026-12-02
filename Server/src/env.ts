@@ -1,0 +1,29 @@
+/**
+ * ottiene l'api key dal file .env
+ * IMPORTANTE
+ * immagazzinare chiavi API nel repository è cattiva pratica, oltre che
+ * essere una pesante falla di sicurezza, quando clonate il repository create un
+ * file .env nella cartella Server e scriveteci API_KEY=(l'effettiva chiave)
+ */
+export function getMapsApiKey() {
+    const key = process.env["API_KEY"]
+    return key ? key : ""
+}
+
+/**
+ * ottiene la chiave api per gemini dal file .env
+ * (stesse avvertenze della funzione getApiKey per riprodurre le sue funzionalità
+ * nel vostro ambiente di sviluppo)
+ */
+export function getGeminiApiKey() {
+    const key = process.env["GEMINI_KEY"]
+    return key ? key : ""
+}
+/**
+ * Restituisce la porta configurata oppure la porta default
+ * @returns La porta su cui mettere in ascolto il server
+ */
+export function getServerPort() {
+    const port = process.env["PORT"]
+    return port ? port : 3000
+}
