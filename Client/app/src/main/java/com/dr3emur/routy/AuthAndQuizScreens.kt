@@ -1,5 +1,9 @@
 package com.dr3emur.routy
 
+import android.os.Debug
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -25,6 +29,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.dr3emur.routy.httpclient.RetrofitClient
+import kotlinx.coroutines.runBlocking
+import retrofit2.awaitResponse
 
 @Composable
 fun LoginScreen(
@@ -73,6 +80,30 @@ fun LoginScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // ---------------- interfaccia grafica di test per il client http -------------
+
+            val scope = rememberCoroutineScope()
+            var requestDebugText by remember { mutableStateOf("Send Request") }
+            Button(
+                onClick = ({
+                    scope.launch {
+                        try {
+                            val client = RetrofitClient.api
+                            requestDebugText = client.rootCall()
+
+                        }
+                        catch (Ex : Exception) {
+                            Ex.message?.let { Log.w("HttpClientCall",it) }
+                            requestDebugText = "C'è stato un errore"
+                        }
+                    }
+
+            })) {
+                Text(text = requestDebugText)
+            }
+
+            // ---------------- fine interfaccia di test per il client http -----------------
 
             Spacer(modifier = Modifier.height(28.dp))
 

@@ -77,6 +77,10 @@ dependencies {
     implementation("com.google.android.gms:play-services-maps:20.1.0")
     implementation("com.google.maps.android:maps-compose:4.4.1")
 
+    // Retrofit http client
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+
 }
 
 secrets {
