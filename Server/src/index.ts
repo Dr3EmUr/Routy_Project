@@ -1,4 +1,12 @@
-import { SearchNearby } from "./api.ts";
+import { elaboraLuoghiConPunti, SearchNearby, sendGeminiImage } from "./api.ts";
 
-// piccolo esempio dell'utilizzo dell'api
-console.log(await (await SearchNearby(41.1253, 16.8667, 1500.0)).json())
+// esempio di utilizzo della funzione sendGeminiImage()
+try {
+    const res = await sendGeminiImage("descrivi questa immagine", "./src/images/colosseo.jpg");
+    console.log(res.output_text)
+}
+catch (ex)
+{
+    console.log("something went wrong with the gemini request: ")
+    console.log(ex)
+}
