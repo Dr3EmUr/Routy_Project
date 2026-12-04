@@ -27,3 +27,12 @@ export function getServerPort() {
     const port = process.env["PORT"]
     return port ? port : 3000
 }
+
+/**
+ * Restituisce il segreto JWT usato per validare / firmare i token JWT
+ * @returns Il segreto JWT
+ */
+export function getJWTSecret() {
+    const port = process.env["JWT_SECRET"]
+    return port ? port : "@#D3f4ult_S3cr3t#Xx"
+}

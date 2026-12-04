@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.application
+import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import com.dr3emur.routy.httpclient.RetrofitClient
 import kotlinx.coroutines.runBlocking
 import retrofit2.awaitResponse
@@ -149,12 +150,26 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            val loginScope = rememberCoroutineScope()
             Button(
                 onClick = {
                     if (identificativo.isBlank() || password.isBlank()) {
                         messaggioErrore = "Inserisci credenziali valide"
                     } else if (viewModel.login(identificativo.trim(), password)) {
-                        onLoginSuccess()
+                        loginScope.launch {
+                            try {
+                                viewModel.RoutyClient.loginCall(LoginRequest(identificativo,password,"emailDiTest@gmail.com"))
+                                onLoginSuccess()
+                            } catch (Ex : Exception)
+                            {
+                                Log.w("LoginAttempt","There was an error in login")
+                                Log.w("LoginAttempt",Ex.message.toString())
+                                //TODO: Implement OnLoginFail()
+                            }
+
+                        }
+
+
                     } else {
                         messaggioErrore = "Credenziali errate (prova: mario@routy.app / Password123)"
                     }
