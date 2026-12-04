@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.dr3emur.routy.httpclient.RetrofitClient
 import com.google.maps.android.compose.MapType
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -403,6 +404,8 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    val RoutyClient = RetrofitClient.create(application)
+
     val listaViaggi = mutableStateListOf(
         Viaggio(1, "Costiera Amalfitana", "Italia", "In corso • 4 giorni", CategoriaViaggio.IN_CORSO, 6),
         Viaggio(2, "Kyoto e Nara", "Giappone", "Ottobre 2025", CategoriaViaggio.CRONOLOGIA, 12),
@@ -465,6 +468,16 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         stileMappa = runCatching { StileMappa.valueOf(nomeMappa!!) }.getOrDefault(StileMappa.STANDARD)
     }
 
+    fun salvaRisposteQuestionario(risposte: Map<Int, Int>) {
+        utenteCorrente?.let { utente ->
+            val aggiornato = utente.copy(risposteQuestionario = risposte)
+            utenteCorrente = aggiornato
+            val index = utentiRegistrati.indexOfFirst { it.email == utente.email }
+            if (index != -1) utentiRegistrati[index] = aggiornato
+            salvaSessione(aggiornato)
+        }
+    }
+
     fun login(identificativo: String, password: String): Boolean {
         val utenteTrovato = utentiRegistrati.find {
             (it.email.equals(identificativo, ignoreCase = true) ||
@@ -495,16 +508,6 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         utenteCorrente = nuovoUtente
         salvaSessione(nuovoUtente)
         return null
-    }
-
-    fun salvaRisposteQuestionario(risposte: Map<Int, Int>) {
-        utenteCorrente?.let { utente ->
-            val aggiornato = utente.copy(risposteQuestionario = risposte)
-            utenteCorrente = aggiornato
-            val index = utentiRegistrati.indexOfFirst { it.email == utente.email }
-            if (index != -1) utentiRegistrati[index] = aggiornato
-            salvaSessione(aggiornato)
-        }
     }
 
     // Restituisce null se l'aggiornamento riesce, altrimenti il messaggio di errore

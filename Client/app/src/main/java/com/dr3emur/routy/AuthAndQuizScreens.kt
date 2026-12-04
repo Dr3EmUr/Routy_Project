@@ -1,5 +1,6 @@
 package com.dr3emur.routy
 
+import android.content.Context
 import android.os.Debug
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -23,12 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.application
 import com.dr3emur.routy.httpclient.RetrofitClient
 import kotlinx.coroutines.runBlocking
 import retrofit2.awaitResponse
@@ -37,6 +40,7 @@ import retrofit2.awaitResponse
 fun LoginScreen(
     viewModel: RoutyViewModel,
     onLoginSuccess: () -> Unit,
+    // TODO: create onLoginSuccess()
     onNavigateToRegister: () -> Unit
 ) {
     var identificativo by remember { mutableStateOf("") }
@@ -89,7 +93,7 @@ fun LoginScreen(
                 onClick = ({
                     scope.launch {
                         try {
-                            val client = RetrofitClient.api
+                            val client = viewModel.RoutyClient
                             requestDebugText = client.rootCall()
 
                         }
