@@ -12,6 +12,7 @@ import com.dr3emur.routy.httpclient.RetrofitClient
 import com.google.maps.android.compose.MapType
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import androidx.compose.runtime.mutableIntStateOf
 
 // Valore sentinella per indicare l'assenza di limiti di distanza
 const val RAGGIO_ILLIMITATO = -1f
@@ -362,6 +363,9 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     var stileMappa by mutableStateOf(StileMappa.STANDARD)
         private set
 
+    var numeroPuntiInteresse by mutableIntStateOf(10)
+        private set
+
     val stepDistanzaRandomouty: List<Float> = buildList {
         for (km in 5..50 step 5) add(km.toFloat())
         add(100f)
@@ -455,6 +459,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun ripristinaPreferenzeApp() {
+
         val nomeTema = prefs.getString("tema_app", TemaApp.SISTEMA.name)
         temaSelezionato = runCatching { TemaApp.valueOf(nomeTema!!) }.getOrDefault(TemaApp.SISTEMA)
 
@@ -466,8 +471,15 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
         val nomeMappa = prefs.getString("stile_mappa", StileMappa.STANDARD.name)
         stileMappa = runCatching { StileMappa.valueOf(nomeMappa!!) }.getOrDefault(StileMappa.STANDARD)
-    }
 
+        val poiSalvati = prefs.getInt("numero_punti_interesse", 10)
+        numeroPuntiInteresse = if (poiSalvati in listOf(5, 10, 15, 20)) poiSalvati else 10
+    }
+    fun cambiaNumeroPuntiInteresse(nuovoNumero: Int) {
+        val valoreValido = ((nuovoNumero / 5.0).roundToInt() * 5).coerceIn(5, 20)
+        numeroPuntiInteresse = valoreValido
+        prefs.edit().putInt("numero_punti_interesse", valoreValido).apply()
+    }
     fun salvaRisposteQuestionario(risposte: Map<Int, Int>) {
         utenteCorrente?.let { utente ->
             val aggiornato = utente.copy(risposteQuestionario = risposte)

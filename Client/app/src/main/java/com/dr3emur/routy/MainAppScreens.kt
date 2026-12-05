@@ -49,6 +49,14 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
 import kotlin.math.roundToInt
+import android.content.Context
+import android.os.Build
+import com.google.android.libraries.places.api.Places
+import com.google.android.libraries.places.api.model.AutocompleteSessionToken
+import com.google.android.libraries.places.api.model.Place
+import com.google.android.libraries.places.api.net.FetchPlaceRequest
+import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1128,13 +1136,49 @@ private fun ottieniStileVisivoBadge(badgeId: String): Pair<ImageVector, Color> {
     }
 }
 
+private data class SuggerimentoLuogo(
+    val placeId: String,
+    val titoloPrincipale: String,
+    val sottotitolo: String
+)
+
+private data class MetaSelezionata(
+    val placeId: String,
+    val nome: String,
+    val indirizzoCompleto: String,
+    val coordinate: LatLng
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IniziaViaggioScreen(
     viewModel: RoutyViewModel,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+
+    // Inizializza Places SDK leggendo automaticamente la chiave già presente nell'AndroidManifest
+    val placesClient = remember {
+        val apiKey = ottieniMapsApiKeyDaManifest(context)
+        if (apiKey.isNotBlank()) {
+            if (!Places.isInitialized()) {
+                Places.initializeWithNewPlacesApiEnabled(context.applicationContext, apiKey)
+            }
+            Places.createClient(context)
+        } else {
+            null
+        }
+    }
+
+    var sessionToken by remember { mutableStateOf(AutocompleteSessionToken.newInstance()) }
     var ricerca by remember { mutableStateOf("") }
+    var ignoraProssimaRicerca by remember { mutableStateOf(false) }
+
+    var suggerimenti by remember { mutableStateOf<List<SuggerimentoLuogo>>(emptyList()) }
+    var caricamentoSuggerimenti by remember { mutableStateOf(false) }
+    var errorePlaces by remember { mutableStateOf<String?>(null) }
+
+    var metaSelezionata by remember { mutableStateOf<MetaSelezionata?>(null) }
     var destinazioneCasuale by remember { mutableStateOf<String?>(null) }
 
     val meteCasuali = listOf(
@@ -1144,6 +1188,93 @@ fun IniziaViaggioScreen(
         "Cinque Terre, Liguria",
         "Lago di Braies, Trentino-Alto Adige"
     )
+
+    // Ricerca autocompletamento con ritardo di 300ms dall'ultima lettera digitata
+    LaunchedEffect(ricerca) {
+        if (ignoraProssimaRicerca) {
+            ignoraProssimaRicerca = false
+            return@LaunchedEffect
+        }
+
+        val queryPulita = ricerca.trim()
+        if (queryPulita.length < 2) {
+            suggerimenti = emptyList()
+            errorePlaces = null
+            caricamentoSuggerimenti = false
+            return@LaunchedEffect
+        }
+
+        caricamentoSuggerimenti = true
+        errorePlaces = null
+        delay(300)
+
+        val client = placesClient
+        if (client == null) {
+            caricamentoSuggerimenti = false
+            errorePlaces = "API Key di Google Maps non trovata nel Manifest."
+            return@LaunchedEffect
+        }
+
+        val request = FindAutocompletePredictionsRequest.builder()
+            .setSessionToken(sessionToken)
+            .setQuery(queryPulita)
+            .build()
+
+        client.findAutocompletePredictions(request)
+            .addOnSuccessListener { response ->
+                caricamentoSuggerimenti = false
+                suggerimenti = response.autocompletePredictions.map { pred ->
+                    SuggerimentoLuogo(
+                        placeId = pred.placeId,
+                        titoloPrincipale = pred.getPrimaryText(null).toString(),
+                        sottotitolo = pred.getSecondaryText(null).toString()
+                    )
+                }
+            }
+            .addOnFailureListener { exc ->
+                caricamentoSuggerimenti = false
+                suggerimenti = emptyList()
+                errorePlaces = "Errore ricerca: ${exc.localizedMessage ?: "verifica Places API (New)"}"
+            }
+    }
+
+    fun selezionaSuggerimento(item: SuggerimentoLuogo) {
+        ignoraProssimaRicerca = true
+        ricerca = item.titoloPrincipale
+        suggerimenti = emptyList()
+        caricamentoSuggerimenti = false
+        destinazioneCasuale = null
+
+        val client = placesClient ?: return
+        val campi = listOf(
+            Place.Field.ID,
+            Place.Field.DISPLAY_NAME,
+            Place.Field.FORMATTED_ADDRESS,
+            Place.Field.LOCATION
+        )
+        val fetchRequest = FetchPlaceRequest.builder(item.placeId, campi)
+            .setSessionToken(sessionToken)
+            .build()
+
+        client.fetchPlace(fetchRequest)
+            .addOnSuccessListener { response ->
+                // Chiude la sessione corrente e ne apre una nuova per la prossima ricerca
+                sessionToken = AutocompleteSessionToken.newInstance()
+                val place = response.place
+                val coords = place.location
+                if (coords != null) {
+                    metaSelezionata = MetaSelezionata(
+                        placeId = place.id ?: item.placeId,
+                        nome = place.displayName ?: item.titoloPrincipale,
+                        indirizzoCompleto = place.formattedAddress ?: item.sottotitolo,
+                        coordinate = coords
+                    )
+                }
+            }
+            .addOnFailureListener { exc ->
+                errorePlaces = "Impossibile recuperare la posizione: ${exc.localizedMessage}"
+            }
+    }
 
     Scaffold(
         topBar = {
@@ -1162,18 +1293,276 @@ fun IniziaViaggioScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                OutlinedTextField(
-                    value = ricerca,
-                    onValueChange = { ricerca = it },
-                    label = { Text("Dove vuoi andare?") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                // 1. Barra di ricerca + Tendina suggerimenti estilo Maps
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = ricerca,
+                        onValueChange = { nuovoTesto ->
+                            ricerca = nuovoTesto
+                            if (metaSelezionata?.nome != nuovoTesto) {
+                                metaSelezionata = null
+                            }
+                        },
+                        label = { Text("Dove vuoi andare?") },
+                        placeholder = { Text("Es. Francia, Bari, Kyoto...") },
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (caricamentoSuggerimenti) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else if (ricerca.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        ricerca = ""
+                                        suggerimenti = emptyList()
+                                        metaSelezionata = null
+                                        errorePlaces = null
+                                    }
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Cancella testo")
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
+                    // Tendina dei risultati in tempo reale
+                    if (suggerimenti.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.3f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                suggerimenti.forEachIndexed { index, item ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { selezionaSuggerimento(item) }
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.LocationOn,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.titoloPrincipale,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (item.sottotitolo.isNotBlank()) {
+                                                Text(
+                                                    text = item.sottotitolo,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (index < suggerimenti.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(horizontal = 14.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    errorePlaces?.let { err ->
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+
+                // 2. Selettore Numero punti di interesse (5 .. 20 a scatti di 5)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.25f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Place,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Numero punti di interesse",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Tappe da includere nell'itinerario",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                modifier = Modifier.width(56.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "${viewModel.numeroPuntiInteresse}",
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Slider(
+                            value = viewModel.numeroPuntiInteresse.toFloat(),
+                            onValueChange = { valore ->
+                                val arrotondato = ((valore / 5f).roundToInt() * 5).coerceIn(5, 20)
+                                viewModel.cambiaNumeroPuntiInteresse(arrotondato)
+                            },
+                            valueRange = 5f..20f,
+                            steps = 2
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            listOf(5, 10, 15, 20).forEach { tacca ->
+                                val attivo = viewModel.numeroPuntiInteresse == tacca
+                                Text(
+                                    text = "$tacca",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (attivo) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (attivo) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 3. Scheda di conferma quando l'utente seleziona una meta dalla tendina
+                metaSelezionata?.let { meta ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.4f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Destinazione selezionata",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Text(
+                                text = meta.nome,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (meta.indirizzoCompleto.isNotBlank() && meta.indirizzoCompleto != meta.nome) {
+                                Text(
+                                    text = meta.indirizzoCompleto,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Text(
+                                text = "Coordinate: ${"%.4f".format(meta.coordinate.latitude)}, ${"%.4f".format(meta.coordinate.longitude)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Button(
+                                onClick = {
+                                    // Pronto per inviare meta.coordinate, meta.placeId e viewModel.numeroPuntiInteresse al server
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.Explore, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Esplora ${viewModel.numeroPuntiInteresse} punti di interesse",
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 4. Pulsante R(andom)outy
                 val testoPulsanteRandom = if (viewModel.isRaggioIllimitato) {
                     "R(andom)outy • Senza limiti"
                 } else {
@@ -1181,7 +1570,10 @@ fun IniziaViaggioScreen(
                 }
 
                 Button(
-                    onClick = { destinazioneCasuale = meteCasuali.random() },
+                    onClick = {
+                        metaSelezionata = null
+                        destinazioneCasuale = meteCasuali.random()
+                    },
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1197,9 +1589,9 @@ fun IniziaViaggioScreen(
 
                 destinazioneCasuale?.let { meta ->
                     val intestazioneMeta = if (viewModel.isRaggioIllimitato) {
-                        "Meta suggerita (nessun limite di distanza):"
+                        "Meta suggerita (${viewModel.numeroPuntiInteresse} tappe • nessun limite):"
                     } else {
-                        "Meta suggerita entro ${viewModel.formattaDistanza(viewModel.raggioRandomoutyKm)}:"
+                        "Meta suggerita (${viewModel.numeroPuntiInteresse} tappe • entro ${viewModel.formattaDistanza(viewModel.raggioRandomoutyKm)}):"
                     }
 
                     Card(
@@ -1219,6 +1611,21 @@ fun IniziaViaggioScreen(
             }
         }
     }
+}
+
+private fun ottieniMapsApiKeyDaManifest(context: Context): String {
+    return runCatching {
+        val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getApplicationInfo(
+                context.packageName,
+                PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+        }
+        appInfo.metaData?.getString("com.google.android.geo.API_KEY") ?: ""
+    }.getOrDefault("")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
