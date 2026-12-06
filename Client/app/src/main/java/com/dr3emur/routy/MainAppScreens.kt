@@ -499,7 +499,109 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                     }
                 }
             }
+// 1B. ARCHETIPO VIAGGIATORE E DESCRIZIONE ABITUDINI (SUBITO SOPRA LA BARRA EXP)
+            val archetipoUtente = utente.archetipo
+            val iconaArchetipo = when (archetipoUtente) {
+                ArchetipoViaggiatore.CACCIATORE_ARTE -> Icons.Default.Palette
+                ArchetipoViaggiatore.CULTORE_PATRIMONIO -> Icons.Default.AccountBalance
+                ArchetipoViaggiatore.ANIMA_VERDE -> Icons.Default.Park
+                ArchetipoViaggiatore.CERCATORE_ESPERIENZE -> Icons.Default.Attractions
+                ArchetipoViaggiatore.UMANISTA -> Icons.Default.AutoStories
+                ArchetipoViaggiatore.SPIRITO_LIBERO -> Icons.Default.WbSunny
+                ArchetipoViaggiatore.GIRAMONDO -> Icons.Default.Public
+            }
 
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.2.dp, RoutyVerdeSalvia.copy(alpha = 0.55f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = iconaArchetipo,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "ARCHETIPO VIAGGIATORE",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = archetipoUtente.titolo,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = archetipoUtente.descrizioneAbitudini,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    // Riepilogo sintetico dei 4 attributi (somma = 100%)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val attributi = listOf(
+                            "Musei" to (utente.musei * 100).roundToInt(),
+                            "Monumenti" to (utente.monumenti * 100).roundToInt(),
+                            "Natura" to (utente.natura * 100).roundToInt(),
+                            "Svago" to (utente.svago * 100).roundToInt()
+                        )
+                        attributi.forEach { (etichetta, percentuale) ->
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = "$percentuale%",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = etichetta,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             // 2. BARRA ESPERIENZA E LIVELLO (0 - 100 MAX)
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -1144,7 +1246,8 @@ private data class SuggerimentoLuogo(
 
 private data class MetaSelezionata(
     val placeId: String,
-    val nome: String,
+    val nomeRicercato: String,
+    val comuneRiferimento: String,
     val indirizzoCompleto: String,
     val coordinate: LatLng
 )
@@ -1250,7 +1353,8 @@ fun IniziaViaggioScreen(
             Place.Field.ID,
             Place.Field.DISPLAY_NAME,
             Place.Field.FORMATTED_ADDRESS,
-            Place.Field.LOCATION
+            Place.Field.LOCATION,
+            Place.Field.ADDRESS_COMPONENTS // Contiene Comune, Provincia e Nazione
         )
         val fetchRequest = FetchPlaceRequest.builder(item.placeId, campi)
             .setSessionToken(sessionToken)
@@ -1258,14 +1362,18 @@ fun IniziaViaggioScreen(
 
         client.fetchPlace(fetchRequest)
             .addOnSuccessListener { response ->
-                // Chiude la sessione corrente e ne apre una nuova per la prossima ricerca
                 sessionToken = AutocompleteSessionToken.newInstance()
                 val place = response.place
                 val coords = place.location
                 if (coords != null) {
+                    val nomeTrovato = place.displayName ?: item.titoloPrincipale
+                    // Estrae il Comune (es. "Bari") anche se l'utente ha cercato una via o piazza
+                    val comune = estraiComuneDaPlace(place) ?: nomeTrovato
+
                     metaSelezionata = MetaSelezionata(
                         placeId = place.id ?: item.placeId,
-                        nome = place.displayName ?: item.titoloPrincipale,
+                        nomeRicercato = nomeTrovato,
+                        comuneRiferimento = comune,
                         indirizzoCompleto = place.formattedAddress ?: item.sottotitolo,
                         coordinate = coords
                     )
@@ -1303,7 +1411,7 @@ fun IniziaViaggioScreen(
                         value = ricerca,
                         onValueChange = { nuovoTesto ->
                             ricerca = nuovoTesto
-                            if (metaSelezionata?.nome != nuovoTesto) {
+                            if (metaSelezionata?.nomeRicercato != nuovoTesto) {
                                 metaSelezionata = null
                             }
                         },
@@ -1520,33 +1628,39 @@ fun IniziaViaggioScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Destinazione selezionata",
+                                    text = "Comune di esplorazione",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             Text(
-                                text = meta.nome,
+                                text = meta.comuneRiferimento,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
-                            if (meta.indirizzoCompleto.isNotBlank() && meta.indirizzoCompleto != meta.nome) {
+                            if (!meta.nomeRicercato.equals(meta.comuneRiferimento, ignoreCase = true)) {
                                 Text(
-                                    text = meta.indirizzoCompleto,
+                                    text = "Punto selezionato: ${meta.nomeRicercato}",
                                     style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
-                            Text(
-                                text = "Coordinate: ${"%.4f".format(meta.coordinate.latitude)}, ${"%.4f".format(meta.coordinate.longitude)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
+                            if (meta.indirizzoCompleto.isNotBlank()) {
+                                Text(
+                                    text = meta.indirizzoCompleto,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
                             Spacer(modifier = Modifier.height(4.dp))
                             Button(
                                 onClick = {
-                                    // Pronto per inviare meta.coordinate, meta.placeId e viewModel.numeroPuntiInteresse al server
+                                    // Qui invierai al server:
+                                    // - comune = meta.comuneRiferimento (es. "Bari")
+                                    // - coordinatePunto = meta.coordinate
+                                    // - numeroTappe = viewModel.numeroPuntiInteresse
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
@@ -1554,7 +1668,7 @@ fun IniziaViaggioScreen(
                                 Icon(Icons.Default.Explore, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Esplora ${viewModel.numeroPuntiInteresse} punti di interesse",
+                                    text = "Esplora ${meta.comuneRiferimento} (${viewModel.numeroPuntiInteresse} tappe)",
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -2123,4 +2237,14 @@ private fun RigaImpostazioneCliccabile(
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+}
+private fun estraiComuneDaPlace(place: Place): String? {
+    val componenti = place.addressComponents?.asList() ?: return null
+
+    // In Italia e nella maggior parte dei Paesi il Comune corrisponde al tipo "locality"
+    val comune = componenti.firstOrNull { "locality" in it.types }?.name
+    if (!comune.isNullOrBlank()) return comune
+
+    // Fallback per alcuni comuni frazionati dove Google usa "administrative_area_level_3"
+    return componenti.firstOrNull { "administrative_area_level_3" in it.types }?.name
 }
