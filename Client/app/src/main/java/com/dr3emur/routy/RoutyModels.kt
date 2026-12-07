@@ -13,6 +13,10 @@ import com.dr3emur.routy.httpclient.RetrofitClient
 import com.google.maps.android.compose.MapType
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeoutException
 
 // Valore sentinella per indicare l'assenza di limiti di distanza
 const val RAGGIO_ILLIMITATO = -1f
@@ -730,6 +734,81 @@ data class Viaggio(
     val longitudine: Double? = null
 )
 
+// ============================================================================
+// SISTEMA CENTRALIZZATO GESTIONE ERRORI (SERVER & CLIENT)
+// ============================================================================
+
+enum class TipoErroreRouty {
+    CONNESSIONE_ASSENTE,
+    SERVER_NON_DISPONIBILE,
+    TIMEOUT_RALLENTAMENTO,
+    ERRORE_GENERICO
+}
+
+data class ErroreApp(
+    val tipo: TipoErroreRouty,
+    val titolo: String,
+    val messaggio: String,
+    val dettaglioTecnico: String? = null,
+    val onRiprova: (() -> Unit)? = null,
+    val onAzioneSecondaria: (() -> Unit)? = null,
+    val testoAzioneSecondaria: String = "Torna indietro"
+) {
+    companion object {
+        fun daEccezione(
+            throwable: Throwable,
+            messaggioUtente: String? = null,
+            onRiprova: (() -> Unit)? = null
+        ): ErroreApp {
+            return when (throwable) {
+                is UnknownHostException, is ConnectException -> ErroreApp(
+                    tipo = TipoErroreRouty.CONNESSIONE_ASSENTE,
+                    titolo = "Connessione assente",
+                    messaggio = messaggioUtente
+                        ?: "Sembra che tu sia offline o che la rete sia instabile. Controlla la connessione e riprova.",
+                    dettaglioTecnico = "${throwable::class.simpleName}: ${throwable.localizedMessage ?: "Host non raggiungibile"}",
+                    onRiprova = onRiprova
+                )
+
+                is SocketTimeoutException, is TimeoutException -> ErroreApp(
+                    tipo = TipoErroreRouty.TIMEOUT_RALLENTAMENTO,
+                    titolo = "Risposta troppo lenta",
+                    messaggio = messaggioUtente
+                        ?: "Il server o l'operazione stanno impiegando più tempo del previsto. Riprova tra qualche istante.",
+                    dettaglioTecnico = "${throwable::class.simpleName}: ${throwable.localizedMessage ?: "Tempo limite scaduto"}",
+                    onRiprova = onRiprova
+                )
+
+                else -> ErroreApp(
+                    tipo = TipoErroreRouty.ERRORE_GENERICO,
+                    titolo = "Qualcosa è andato storto",
+                    messaggio = messaggioUtente
+                        ?: "Si è verificato un imprevisto durante l'operazione. Puoi riprovare subito o tornare indietro.",
+                    dettaglioTecnico = "${throwable::class.simpleName}: ${throwable.localizedMessage ?: "Errore sconosciuto"}",
+                    onRiprova = onRiprova
+                )
+            }
+        }
+
+        fun erroreServer(
+            codiceHttp: Int? = null,
+            messaggioUtente: String = "Il server di Routy sta avendo qualche difficoltà temporanea. Riprova tra poco.",
+            dettaglio: String? = null,
+            onRiprova: (() -> Unit)? = null
+        ): ErroreApp {
+            val infoCodice = codiceHttp?.let { "HTTP $it" }
+            val dettaglioCompleto = listOfNotNull(infoCodice, dettaglio).joinToString(" • ").ifBlank { null }
+            return ErroreApp(
+                tipo = TipoErroreRouty.SERVER_NON_DISPONIBILE,
+                titolo = "Server temporaneamente non disponibile",
+                messaggio = messaggioUtente,
+                dettaglioTecnico = dettaglioCompleto,
+                onRiprova = onRiprova
+            )
+        }
+    }
+}
+
 class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
@@ -751,6 +830,29 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     var numeroPuntiInteresse by mutableIntStateOf(10)
         private set
+
+    var erroreGlobale by mutableStateOf<ErroreApp?>(null)
+        private set
+
+    fun mostraErrore(errore: ErroreApp) {
+        erroreGlobale = errore
+    }
+
+    fun mostraErroreDaEccezione(
+        throwable: Throwable,
+        messaggioUtente: String? = null,
+        onRiprova: (() -> Unit)? = null
+    ) {
+        erroreGlobale = ErroreApp.daEccezione(
+            throwable = throwable,
+            messaggioUtente = messaggioUtente,
+            onRiprova = onRiprova
+        )
+    }
+
+    fun chiudiErrore() {
+        erroreGlobale = null
+    }
     val RoutyClient = RetrofitClient.create(application)
 
     val stepDistanzaRandomouty: List<Float> = buildList {

@@ -20,7 +20,15 @@ class MainActivity : ComponentActivity() {
             val routyViewModel: RoutyViewModel = viewModel()
             RoutyTheme(temaApp = routyViewModel.temaSelezionato) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    RoutyAppNavigation(routyViewModel = routyViewModel)
+                    val erroreCorrente = routyViewModel.erroreGlobale
+                    if (erroreCorrente != null) {
+                        RoutyErrorScreen(
+                            errore = erroreCorrente,
+                            onChiudi = { routyViewModel.chiudiErrore() }
+                        )
+                    } else {
+                        RoutyAppNavigation(routyViewModel = routyViewModel)
+                    }
                 }
             }
         }
