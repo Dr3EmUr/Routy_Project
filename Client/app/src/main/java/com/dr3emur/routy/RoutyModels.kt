@@ -492,8 +492,8 @@ object MotoreProfilazioneRouty {
             monumenti >= 0.5 -> ArchetipoViaggiatore.CULTORE_PATRIMONIO
             natura >= 0.5 -> ArchetipoViaggiatore.ANIMA_VERDE
             svago >= 0.5 -> ArchetipoViaggiatore.CERCATORE_ESPERIENZE
-            musei >= 0.4 && monumenti >= 0.4 -> ArchetipoViaggiatore.UMANISTA
-            natura >= 0.4 && svago >= 0.4 -> ArchetipoViaggiatore.SPIRITO_LIBERO
+            musei >= 0.35 && monumenti >= 0.35 -> ArchetipoViaggiatore.UMANISTA
+            natura >= 0.35 && svago >= 0.35 -> ArchetipoViaggiatore.SPIRITO_LIBERO
             else -> ArchetipoViaggiatore.GIRAMONDO
         }
     }
@@ -724,7 +724,10 @@ data class Viaggio(
     val paese: String,
     val periodo: String,
     val categoria: CategoriaViaggio,
-    val tappePreviste: Int
+    val tappePreviste: Int,
+    val placeId: String? = null,
+    val latitudine: Double? = null,
+    val longitudine: Double? = null
 )
 
 class RoutyViewModel(application: Application) : AndroidViewModel(application) {
@@ -789,6 +792,59 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         Viaggio(4, "Fiordi Norvegesi", "Norvegia", "Da pianificare", CategoriaViaggio.LISTA_DESIDERI, 10),
         Viaggio(5, "Patagonia", "Argentina / Cile", "Da pianificare", CategoriaViaggio.LISTA_DESIDERI, 14)
     )
+
+    fun isInListaDesideri(destinazione: String, tappe: Int): Boolean {
+        val destNormalizzata = destinazione.trim()
+        return listaViaggi.any {
+            it.categoria == CategoriaViaggio.LISTA_DESIDERI &&
+                    it.destinazione.equals(destNormalizzata, ignoreCase = true) &&
+                    it.tappePreviste == tappe
+        }
+    }
+
+    fun toggleListaDesideri(
+        destinazione: String,
+        paese: String,
+        tappe: Int,
+        placeId: String? = null,
+        latitudine: Double? = null,
+        longitudine: Double? = null
+    ): Boolean {
+        val destNormalizzata = destinazione.trim()
+        val esistenteIndex = listaViaggi.indexOfFirst {
+            it.categoria == CategoriaViaggio.LISTA_DESIDERI &&
+                    it.destinazione.equals(destNormalizzata, ignoreCase = true) &&
+                    it.tappePreviste == tappe
+        }
+
+        return if (esistenteIndex != -1) {
+            listaViaggi.removeAt(esistenteIndex)
+            false
+        } else {
+            val nuovoId = (listaViaggi.maxOfOrNull { it.id } ?: 0) + 1
+            listaViaggi.add(
+                0,
+                Viaggio(
+                    id = nuovoId,
+                    destinazione = destNormalizzata,
+                    paese = paese.ifBlank { "Da esplorare" },
+                    periodo = "Da pianificare",
+                    categoria = CategoriaViaggio.LISTA_DESIDERI,
+                    tappePreviste = tappe,
+                    placeId = placeId,
+                    latitudine = latitudine,
+                    longitudine = longitudine
+                )
+            )
+            true
+        }
+    }
+
+    fun rimuoviDaListaDesideri(viaggioId: Int) {
+        listaViaggi.removeAll {
+            it.id == viaggioId && it.categoria == CategoriaViaggio.LISTA_DESIDERI
+        }
+    }
 
     fun aggiungiExp(puntiExp: Int) {
         if (puntiExp <= 0) return
