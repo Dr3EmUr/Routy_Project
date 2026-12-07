@@ -27,3 +27,12 @@ export function getServerPort() {
     const port = process.env["PORT"]
     return port ? port : 3000
 }
+
+    /**
+ * Restituisce la stringa di connessione al database
+ * @returns la stringa di connessione al database
+ */
+export function getDbConnectionString() {
+    const connectionString = process.env["DATABASE_URL"]
+    return connectionString ? connectionString : ""
+}

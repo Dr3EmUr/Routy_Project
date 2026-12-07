@@ -1,9 +1,15 @@
 {
+    "include" : ["src/**/*"],
     "compilerOptions" : {
         "rewriteRelativeImportExtensions": true,
         "allowImportingTsExtensions" : true,
         "outDir" : "./build",
         "rootDir": "./src",
-        "types": ["node"]
+        "types": [
+            "node"
+        ],
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true
     },
 }

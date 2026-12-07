@@ -1,0 +1,17 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  UserId        Int       @id @default(autoincrement())
+  Username      String
+  PasswordHash  String
+  Nome          String?
+  Cognome       String?
+  DataDiNascita DateTime? @db.Date
+}
