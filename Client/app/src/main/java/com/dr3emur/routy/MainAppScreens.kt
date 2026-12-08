@@ -57,6 +57,8 @@ import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -343,6 +345,7 @@ fun ViaggiScreen(
 
     val viaggiFiltrati = viewModel.listaViaggi.filter { it.categoria == categoriaSelezionata }
     val conteggioDesideri = viewModel.listaViaggi.count { it.categoria == CategoriaViaggio.LISTA_DESIDERI }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -452,6 +455,8 @@ fun ViaggiScreen(
                                     },
                                     onEsplora = {
                                         avviaEsplorazioneVersoServer(
+                                            viewModel = viewModel,
+                                            scope = scope,
                                             destinazione = viaggio.destinazione,
                                             numeroTappe = viaggio.tappePreviste,
                                             latitudine = viaggio.latitudine,
@@ -461,22 +466,55 @@ fun ViaggiScreen(
                                     }
                                 )
                             } else {
+                                val isInCorso = viaggio.categoria == CategoriaViaggio.IN_CORSO
                                 Card(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            if (isInCorso) {
+                                                Modifier.clickable { viewModel.apriEsplorazione(viaggio) }
+                                            } else {
+                                                Modifier
+                                            }
+                                        ),
                                     shape = RoundedCornerShape(18.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.25f)),
+                                    border = BorderStroke(
+                                        width = if (isInCorso) 1.5.dp else 1.dp,
+                                        color = if (isInCorso) RoutyPetrolio.copy(alpha = 0.55f)
+                                        else RoutyVerdeBosco.copy(alpha = 0.25f)
+                                    ),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text(
-                                            text = viaggio.destinazione,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = viaggio.destinazione,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (isInCorso) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(50),
+                                                    color = RoutyPetrolio.copy(alpha = 0.14f)
+                                                ) {
+                                                    Text(
+                                                        text = "Apri mappa e tappe",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = RoutyPetrolio,
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
                                         Text(
                                             text = "${viaggio.paese} • ${viaggio.periodo}",
                                             style = MaterialTheme.typography.bodySmall,
@@ -1447,6 +1485,7 @@ fun IniziaViaggioScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     // Inizializza Places SDK leggendo automaticamente la chiave già presente nell'AndroidManifest
     val placesClient = remember {
@@ -1883,6 +1922,8 @@ fun IniziaViaggioScreen(
                                 Button(
                                     onClick = {
                                         avviaEsplorazioneVersoServer(
+                                            viewModel = viewModel,
+                                            scope = scope,
                                             destinazione = meta.comuneRiferimento,
                                             numeroTappe = viewModel.numeroPuntiInteresse,
                                             latitudine = meta.coordinate.latitude,
@@ -2527,12 +2568,78 @@ private fun estraiPaeseDaPlace(place: Place): String? {
 }
 
 private fun avviaEsplorazioneVersoServer(
+    viewModel: RoutyViewModel,
+    scope: kotlinx.coroutines.CoroutineScope,
     destinazione: String,
     numeroTappe: Int,
     latitudine: Double?,
     longitudine: Double?,
     placeId: String?
 ) {
-    // TODO: Collegare qui la chiamata HTTP al server Routy passando:
-    // destinazione, numeroTappe, latitudine, longitudine, placeId e profilo utente
+    scope.launch {
+        try {
+            val puntiGenerati = viewModel.eseguiConCaricamento(
+                messaggio = "Creazione itinerario per $destinazione...",
+                sottotitolo = "Stiamo selezionando $numeroTappe tappe adatte al tuo profilo."
+            ) {
+                // Attesa simulata (in futuro qui andrà la risposta reale del server)
+                kotlinx.coroutines.delay(2000L)
+                generaPuntiInteresseSimulati(
+                    destinazione = destinazione,
+                    numeroTappe = numeroTappe,
+                    latBase = latitudine ?: 41.1171,
+                    lngBase = longitudine ?: 16.8719
+                )
+            }
+
+            viewModel.avviaNuovaEsplorazione(
+                destinazione = destinazione,
+                paese = "Italia",
+                tappe = numeroTappe,
+                latitudine = latitudine,
+                longitudine = longitudine,
+                placeId = placeId,
+                puntiInteresse = puntiGenerati
+            )
+        } catch (e: Exception) {
+            viewModel.mostraErroreDaEccezione(
+                throwable = e,
+                messaggioUtente = "Impossibile generare l'itinerario per $destinazione."
+            )
+        }
+    }
+}
+
+private fun generaPuntiInteresseSimulati(
+    destinazione: String,
+    numeroTappe: Int,
+    latBase: Double,
+    lngBase: Double
+): List<PuntoInteresse> {
+    val modelli = listOf(
+        Triple("Centro Storico di $destinazione", "Monumenti", "Passeggiata tra vicoli storici, piazze e architetture tipiche."),
+        Triple("Museo Civico e Pinacoteca", "Musei", "Collezione permanente dedicata alla storia e all'arte locale."),
+        Triple("Belvedere e Parco Urbano", "Natura", "Area verde panoramica ideale per una sosta rilassante."),
+        Triple("Corso Principale e Botteghe", "Svago", "Cuore pulsante della città tra locali storici e artigianato."),
+        Triple("Basilica e Cattedrale Antica", "Monumenti", "Uno dei luoghi simbolici più rappresentativi di $destinazione."),
+        Triple("Lungomare / Passeggiata Panoramica", "Natura", "Percorso pedonale aperto con scorci suggestivi.")
+    )
+
+    return (1..numeroTappe).map { indice ->
+        val (nome, categoria, descrizione) = modelli[(indice - 1) % modelli.size]
+        val offsetLat = ((indice % 3) - 1) * 0.0045 + (indice * 0.0012)
+        val offsetLng = (((indice + 1) % 3) - 1) * 0.0045 - (indice * 0.0010)
+
+        PuntoInteresse(
+            id = "${destinazione}_poi_$indice",
+            ordine = indice,
+            nome = if (indice > modelli.size) "$nome ($indice)" else nome,
+            categoria = categoria,
+            descrizione = descrizione,
+            indirizzo = "$destinazione, Tappa $indice",
+            latitudine = latBase + offsetLat,
+            longitudine = lngBase + offsetLng,
+            durataStimataMinuti = 30 + (indice % 3) * 15
+        )
+    }
 }

@@ -722,6 +722,18 @@ enum class CategoriaViaggio {
     LISTA_DESIDERI
 }
 
+data class PuntoInteresse(
+    val id: String,
+    val ordine: Int,
+    val nome: String,
+    val categoria: String, // Es. "Monumenti", "Musei", "Natura", "Svago"
+    val descrizione: String,
+    val indirizzo: String,
+    val latitudine: Double,
+    val longitudine: Double,
+    val durataStimataMinuti: Int? = 45
+)
+
 data class Viaggio(
     val id: Int,
     val destinazione: String,
@@ -731,7 +743,8 @@ data class Viaggio(
     val tappePreviste: Int,
     val placeId: String? = null,
     val latitudine: Double? = null,
-    val longitudine: Double? = null
+    val longitudine: Double? = null,
+    val puntiInteresse: List<PuntoInteresse> = emptyList()
 )
 
 // ============================================================================
@@ -809,6 +822,11 @@ data class ErroreApp(
     }
 }
 
+data class StatoCaricamento(
+    val messaggio: String = "Caricamento in corso...",
+    val sottotitolo: String? = null
+)
+
 class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
@@ -835,6 +853,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     fun mostraErrore(errore: ErroreApp) {
+        statoCaricamento = null
         erroreGlobale = errore
     }
 
@@ -843,6 +862,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         messaggioUtente: String? = null,
         onRiprova: (() -> Unit)? = null
     ) {
+        statoCaricamento = null
         erroreGlobale = ErroreApp.daEccezione(
             throwable = throwable,
             messaggioUtente = messaggioUtente,
@@ -894,6 +914,50 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         Viaggio(4, "Fiordi Norvegesi", "Norvegia", "Da pianificare", CategoriaViaggio.LISTA_DESIDERI, 10),
         Viaggio(5, "Patagonia", "Argentina / Cile", "Da pianificare", CategoriaViaggio.LISTA_DESIDERI, 14)
     )
+    var esplorazioneAttiva by mutableStateOf<Viaggio?>(null)
+        private set
+
+    fun avviaNuovaEsplorazione(
+        destinazione: String,
+        paese: String,
+        tappe: Int,
+        latitudine: Double?,
+        longitudine: Double?,
+        placeId: String?,
+        puntiInteresse: List<PuntoInteresse>
+    ) {
+        val nuovoId = (listaViaggi.maxOfOrNull { it.id } ?: 0) + 1
+        val nuovoViaggio = Viaggio(
+            id = nuovoId,
+            destinazione = destinazione.trim(),
+            paese = paese.ifBlank { "Italia" },
+            periodo = "In corso",
+            categoria = CategoriaViaggio.IN_CORSO,
+            tappePreviste = puntiInteresse.size.takeIf { it > 0 } ?: tappe,
+            placeId = placeId,
+            latitudine = latitudine,
+            longitudine = longitudine,
+            puntiInteresse = puntiInteresse
+        )
+        listaViaggi.add(0, nuovoViaggio)
+        esplorazioneAttiva = nuovoViaggio
+    }
+
+    fun apriEsplorazione(viaggio: Viaggio) {
+        esplorazioneAttiva = viaggio
+    }
+
+    fun chiudiSchermataEsplorazione() {
+        // Esce dalla vista mappa/tappe ma lascia il viaggio salvato nella sezione "In corso"
+        esplorazioneAttiva = null
+    }
+
+    fun annullaEsplorazioneCorrente() {
+        // Elimina definitivamente l'esplorazione anche da "In corso"
+        val corrente = esplorazioneAttiva ?: return
+        listaViaggi.removeAll { it.id == corrente.id }
+        esplorazioneAttiva = null
+    }
 
     fun isInListaDesideri(destinazione: String, tappe: Int): Boolean {
         val destNormalizzata = destinazione.trim()
@@ -1155,6 +1219,39 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
             if (utentiRegistrati.none { it.email.equals(email, ignoreCase = true) }) {
                 utentiRegistrati.add(utenteSalvato)
             }
+        }
+    }
+    var statoCaricamento by mutableStateOf<StatoCaricamento?>(null)
+        private set
+
+    fun mostraCaricamento(
+        messaggio: String = "Caricamento in corso...",
+        sottotitolo: String? = null
+    ) {
+        statoCaricamento = StatoCaricamento(
+            messaggio = messaggio,
+            sottotitolo = sottotitolo
+        )
+    }
+
+    fun nascondiCaricamento() {
+        statoCaricamento = null
+    }
+
+    /**
+     * Esegue un'operazione asincrona mostrando automaticamente l'overlay
+     * e garantendo la sua chiusura al termine (anche in caso di errore).
+     */
+    suspend fun <T> eseguiConCaricamento(
+        messaggio: String = "Caricamento in corso...",
+        sottotitolo: String? = null,
+        blocco: suspend () -> T
+    ): T {
+        mostraCaricamento(messaggio = messaggio, sottotitolo = sottotitolo)
+        return try {
+            blocco()
+        } finally {
+            nascondiCaricamento()
         }
     }
 }

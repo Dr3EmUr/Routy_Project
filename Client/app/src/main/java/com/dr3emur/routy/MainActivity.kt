@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.foundation.layout.Box
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,14 +21,37 @@ class MainActivity : ComponentActivity() {
             val routyViewModel: RoutyViewModel = viewModel()
             RoutyTheme(temaApp = routyViewModel.temaSelezionato) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    val erroreCorrente = routyViewModel.erroreGlobale
-                    if (erroreCorrente != null) {
-                        RoutyErrorScreen(
-                            errore = erroreCorrente,
-                            onChiudi = { routyViewModel.chiudiErrore() }
-                        )
-                    } else {
-                        RoutyAppNavigation(routyViewModel = routyViewModel)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        val erroreCorrente = routyViewModel.erroreGlobale
+                        val esplorazioneCorrente = routyViewModel.esplorazioneAttiva
+
+                        when {
+                            erroreCorrente != null -> {
+                                RoutyErrorScreen(
+                                    errore = erroreCorrente,
+                                    onChiudi = { routyViewModel.chiudiErrore() }
+                                )
+                            }
+                            esplorazioneCorrente != null -> {
+                                EsplorazioneItinerarioScreen(
+                                    viaggio = esplorazioneCorrente,
+                                    onChiudiSchermata = {
+                                        routyViewModel.chiudiSchermataEsplorazione()
+                                    },
+                                    onAnnullaEsplorazione = {
+                                        routyViewModel.annullaEsplorazioneCorrente()
+                                    }
+                                )
+                            }
+                            else -> {
+                                RoutyAppNavigation(routyViewModel = routyViewModel)
+                            }
+                        }
+
+                        // Overlay di caricamento sopra a tutto
+                        routyViewModel.statoCaricamento?.let { stato ->
+                            RoutyLoadingOverlay(stato = stato)
+                        }
                     }
                 }
             }
