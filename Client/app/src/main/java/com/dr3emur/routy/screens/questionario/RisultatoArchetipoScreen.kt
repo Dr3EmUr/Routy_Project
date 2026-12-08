@@ -1,48 +1,32 @@
-package com.dr3emur.routy
+package com.dr3emur.routy.screens.questionario
 
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import android.util.Log
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
-import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
-import com.dr3emur.routy.httpclient.RetrofitClient
-import kotlinx.coroutines.runBlocking
-import retrofit2.awaitResponse
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Attractions
 import androidx.compose.material.icons.filled.AutoStories
@@ -52,10 +36,24 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -63,569 +61,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dr3emur.routy.ArchetipoViaggiatore
+import com.dr3emur.routy.TemaApp
+import com.dr3emur.routy.Utente
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.isSystemInDarkTheme
-
-@Composable
-fun LoginScreen(
-    viewModel: RoutyViewModel,
-    onLoginSuccess: () -> Unit,
-    // TODO: create onLoginSuccess()
-    onNavigateToRegister: () -> Unit
-) {
-    var identificativo by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var passwordVisibile by remember { mutableStateOf(false) }
-    var messaggioErrore by remember { mutableStateOf<String?>(null) }
-
-    val campoColori = OutlinedTextFieldDefaults.colors(
-        unfocusedContainerColor = Color.White.copy(alpha = 0.88f),
-        focusedContainerColor = Color.White
-    )
-
-    RoutyWavyBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.logo_routy),
-                contentDescription = "Logo Routy - Go Explore",
-                modifier = Modifier
-                    .size(165.dp)
-                    .clip(RoundedCornerShape(24.dp)),
-                contentScale = ContentScale.Fit
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Bentornato su Routy",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Esplora l'ignoto su misura per te",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // ---------------- interfaccia grafica di test per il client http -------------
-
-            val scope = rememberCoroutineScope()
-            var requestDebugText by remember { mutableStateOf("Send Request") }
-            Button(
-                onClick = ({
-                    scope.launch {
-                        try {
-                            val client = viewModel.routyClient
-                            requestDebugText = client.rootCall()
-
-                        }
-                        catch (Ex : Exception) {
-                            Ex.message?.let { Log.w("HttpClientCall",it) }
-                            requestDebugText = "C'è stato un errore"
-                        }
-                    }
-
-            })) {
-                Text(text = requestDebugText)
-            }
-
-            // ---------------- fine interfaccia di test per il client http -----------------
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            OutlinedTextField(
-                value = identificativo,
-                onValueChange = { identificativo = it; messaggioErrore = null },
-                label = { Text("Email o Nome utente") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it; messaggioErrore = null },
-                label = { Text("Password") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                visualTransformation = if (passwordVisibile) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { passwordVisibile = !passwordVisibile }) {
-                        Icon(
-                            imageVector = if (passwordVisibile) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = "Mostra/Nascondi password"
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            messaggioErrore?.let {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            val loginScope = rememberCoroutineScope()
-            Button(
-                onClick = {
-                    if (identificativo.isBlank() || password.isBlank()) {
-                        messaggioErrore = "Inserisci credenziali valide"
-                    } else if (/*viewModel.login(identificativo.trim(), password)*/true) { // commented for testing
-                        loginScope.launch {
-                            try {
-                                val token = viewModel.routyClient.loginCall(LoginRequest(identificativo,password,"emailDiTest@gmail.com"))
-                                viewModel.tokenManager.saveToken(token)
-                                onLoginSuccess()
-                            } catch (Ex : Exception)
-                            {
-                                Log.w("LoginAttempt","There was an error in login")
-                                Log.w("LoginAttempt",Ex.message.toString())
-                                //TODO: Implement OnLoginFail()
-                            }
-
-                        }
-
-
-                    } else {
-                        messaggioErrore = "Credenziali errate (prova: mario@routy.app / Password123)"
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text("Accedi", fontWeight = FontWeight.SemiBold)
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            TextButton(onClick = onNavigateToRegister) {
-                Text("Non hai un account? Registrati")
-            }
-        }
-    }
-}
-
-@Composable
-fun RegistrazioneScreen(
-    viewModel: RoutyViewModel,
-    onRegistrationSuccess: () -> Unit,
-    onNavigateBackToLogin: () -> Unit
-) {
-    var nome by remember { mutableStateOf("") }
-    var cognome by remember { mutableStateOf("") }
-    var dataDiNascita by remember { mutableStateOf("") }
-    var nomeUtente by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confermaPassword by remember { mutableStateOf("") }
-    var errore by remember { mutableStateOf<String?>(null) }
-
-    val campoColori = OutlinedTextFieldDefaults.colors(
-        unfocusedContainerColor = Color.White.copy(alpha = 0.88f),
-        focusedContainerColor = Color.White
-    )
-
-    RoutyWavyBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "Crea il tuo account Routy",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Inserisci le tue generalità per iniziare",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            OutlinedTextField(
-                value = nome,
-                onValueChange = { nome = it; errore = null },
-                label = { Text("Nome") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = cognome,
-                onValueChange = { cognome = it; errore = null },
-                label = { Text("Cognome") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = dataDiNascita,
-                onValueChange = { dataDiNascita = it; errore = null },
-                label = { Text("Data di nascita (GG/MM/AAAA)") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = nomeUtente,
-                onValueChange = { nomeUtente = it; errore = null },
-                label = { Text("Nome utente") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it; errore = null },
-                label = { Text("Email") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it; errore = null },
-                label = { Text("Password") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            IndicatoreSicurezzaPassword(password = password)
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = confermaPassword,
-                onValueChange = { confermaPassword = it; errore = null },
-                label = { Text("Conferma password") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            errore?.let {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = {
-                    val errorePassword = RoutyPasswordValidator.valida(password)
-                    when {
-                        nome.isBlank() || cognome.isBlank() || dataDiNascita.isBlank() ||
-                                nomeUtente.isBlank() || email.isBlank() || password.isBlank() -> {
-                            errore = "Compila tutti i campi obbligatori."
-                        }
-                        password != confermaPassword -> {
-                            errore = "Le password non coincidono."
-                        }
-                        else -> {
-                            val nuovoUtente = Utente(
-                                nome = nome.trim(),
-                                cognome = cognome.trim(),
-                                dataDiNascita = dataDiNascita.trim(),
-                                nomeUtente = nomeUtente.trim(),
-                                email = email.trim(),
-                                password = password
-                            )
-                            val erroreReg = viewModel.registraUtente(nuovoUtente)
-                            if (erroreReg != null) {
-                                errore = erroreReg
-                            } else {
-                                onRegistrationSuccess()
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text("Continua al Questionario", fontWeight = FontWeight.SemiBold)
-            }
-
-            TextButton(onClick = onNavigateBackToLogin) {
-                Text("Hai già un account? Torna al Login")
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun QuestionarioScreen(
-    viewModel: RoutyViewModel,
-    onQuizCompleted: () -> Unit
-) {
-    val totaleDomande = MotoreProfilazioneRouty.TOTALE_DOMANDE_QUESTIONARIO
-
-    // Sequenza dinamica delle domande (le prime 10 fisse + 2 calcolate in base alle risposte)
-    val sequenzaDomande = remember {
-        mutableStateListOf<DomandaProfilazione>().apply {
-            addAll(MotoreProfilazioneRouty.domandeBase)
-        }
-    }
-    var indiceCorrente by remember { mutableIntStateOf(0) }
-    var risposteDate by remember { mutableStateOf(emptyMap<Int, Int>()) }
-
-    var mostraSchermataArchetipo by remember { mutableStateOf(false) }
-    val utenteAggiornato = viewModel.utenteCorrente
-
-    if (mostraSchermataArchetipo && utenteAggiornato != null) {
-        RisultatoArchetipoScreen(
-            utente = utenteAggiornato,
-            temaSelezionato = viewModel.temaSelezionato,
-            onIniziaEsplorazione = onQuizCompleted
-        )
-        return
-    }
-
-    val domandaAttuale = sequenzaDomande.getOrNull(indiceCorrente) ?: return
-    val rispostaSelezionata = risposteDate[domandaAttuale.id]
-    val progresso = ((indiceCorrente + 1).toFloat() / totaleDomande.toFloat()).coerceIn(0f, 1f)
-
-    Scaffold(
-        topBar = {
-            Column {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "Profilo Viaggiatore",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    navigationIcon = {
-                        if (indiceCorrente > 0) {
-                            IconButton(onClick = { indiceCorrente-- }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Domanda precedente",
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = RoutyPetrolio)
-                )
-                HorizontalDivider(thickness = 2.dp, color = RoutyVerdeSalvia.copy(alpha = 0.65f))
-            }
-        }
-    ) { padding ->
-        RoutyWavyBackground(modifier = Modifier.padding(padding)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                // Intestazione avanzamento e indicatore approfondimento dinamico
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Domanda ${indiceCorrente + 1} di $totaleDomande",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-
-                        if (domandaAttuale.isApprofondimento) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = "Approfondimento su misura",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-                    }
-
-                    LinearProgressIndicator(
-                        progress = { progresso },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(50)),
-                        color = RoutyVerdeSalvia,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                }
-
-                // Card domanda
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.25f)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Text(
-                        text = domandaAttuale.testoDomanda,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(20.dp)
-                    )
-                }
-
-                // Le 4 opzioni di risposta
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    domandaAttuale.opzioni.forEachIndexed { indiceOpzione, opzione ->
-                        val selezionata = rispostaSelezionata == indiceOpzione
-
-                        Surface(
-                            onClick = {
-                                val nuoveRisposte = risposteDate.toMutableMap().apply {
-                                    put(domandaAttuale.id, indiceOpzione)
-                                }
-                                risposteDate = nuoveRisposte
-
-                                // Se l'utente cambia una delle prime 10 risposte dopo essere tornato indietro,
-                                // ricalcola le 2 domande di approfondimento al passaggio dalla 10ª
-                                if (indiceCorrente == MotoreProfilazioneRouty.domandeBase.lastIndex) {
-                                    val risposteBase = nuoveRisposte.filterKeys { it <= 10 }
-                                    val domandeExtra = MotoreProfilazioneRouty.selezionaDomandeApprofondimento(risposteBase)
-                                    while (sequenzaDomande.size > MotoreProfilazioneRouty.domandeBase.size) {
-                                        sequenzaDomande.removeAt(sequenzaDomande.lastIndex)
-                                    }
-                                    sequenzaDomande.addAll(domandeExtra)
-                                }
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (selezionata) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                            border = BorderStroke(
-                                width = if (selezionata) 2.dp else 1.dp,
-                                color = if (selezionata) RoutyVerdeBosco else RoutyVerdeBosco.copy(alpha = 0.25f)
-                            ),
-                            shadowElevation = if (selezionata) 3.dp else 1.dp,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = selezionata,
-                                    onClick = null
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = opzione.testo,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (selezionata) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (selezionata) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Pulsante Avanti / Completa
-                val isUltimaDomanda = indiceCorrente == totaleDomande - 1
-                Button(
-                    onClick = {
-                        if (!isUltimaDomanda) {
-                            indiceCorrente++
-                        } else {
-                            viewModel.salvaRisposteQuestionario(risposteDate)
-                            mostraSchermataArchetipo = true
-                        }
-                    },
-                    enabled = rispostaSelezionata != null,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Text(
-                        text = if (isUltimaDomanda) "Scopri il tuo Archetipo" else "Continua",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
-            }
-        }
-    }
-}
-private data class TemaVisivoArchetipo(
-    val coloreCieloAlto: Color,
-    val coloreCieloBasso: Color,
-    val coloreAccento: Color,
-    val coloreSagoma: Color,
-    val iconaCentrale: ImageVector,
-    val iconaLaterale: ImageVector
-)
 
 @Composable
 fun RisultatoArchetipoScreen(
@@ -1308,3 +754,12 @@ private fun ottieniTemaVisivoArchetipo(archetipo: ArchetipoViaggiatore): TemaVis
         )
     }
 }
+
+private data class TemaVisivoArchetipo(
+    val coloreCieloAlto: Color,
+    val coloreCieloBasso: Color,
+    val coloreAccento: Color,
+    val coloreSagoma: Color,
+    val iconaCentrale: ImageVector,
+    val iconaLaterale: ImageVector
+)
