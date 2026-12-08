@@ -752,8 +752,6 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     var numeroPuntiInteresse by mutableIntStateOf(10)
         private set
-    val RoutyClient = RetrofitClient.create(application)
-
     val stepDistanzaRandomouty: List<Float> = buildList {
         for (km in 5..50 step 5) add(km.toFloat())
         add(100f)
@@ -786,25 +784,9 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         ripristinaSessione()
     }
 
-<<<<<<< HEAD
-=======
-    val domandeQuestionario: List<DomandaQuestionario> = (1..10).map { numeroDomanda ->
-        DomandaQuestionario(
-            id = numeroDomanda,
-            testoDomanda = "Domanda $numeroDomanda",
-            opzioni = listOf(
-                "Risposta 1",
-                "Risposta 2",
-                "Risposta 3",
-                "Risposta 4"
-            )
-        )
-    }
-
     val tokenManager = TokenManager(application)
     val routyClient = RetrofitClient.create(tokenManager)
 
->>>>>>> http-client-and-auth
     val listaViaggi = mutableStateListOf(
         Viaggio(1, "Costiera Amalfitana", "Italia", "In corso • 4 giorni", CategoriaViaggio.IN_CORSO, 6),
         Viaggio(2, "Kyoto e Nara", "Giappone", "Ottobre 2025", CategoriaViaggio.CRONOLOGIA, 12),

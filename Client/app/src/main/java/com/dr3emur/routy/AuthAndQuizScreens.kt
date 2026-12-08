@@ -29,7 +29,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
-<<<<<<< HEAD
 import com.dr3emur.routy.httpclient.RetrofitClient
 import kotlinx.coroutines.runBlocking
 import retrofit2.awaitResponse
@@ -71,8 +70,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
-=======
->>>>>>> http-client-and-auth
 
 @Composable
 fun LoginScreen(
@@ -197,7 +194,7 @@ fun LoginScreen(
                             try {
                                 val token = viewModel.routyClient.loginCall(LoginRequest(identificativo,password,"emailDiTest@gmail.com"))
                                 viewModel.tokenManager.saveToken(token)
-                                //onLoginSuccess() commented for testing
+                                onLoginSuccess()
                             } catch (Ex : Exception)
                             {
                                 Log.w("LoginAttempt","There was an error in login")
