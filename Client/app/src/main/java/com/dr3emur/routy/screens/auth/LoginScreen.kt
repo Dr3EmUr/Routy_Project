@@ -41,7 +41,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.dr3emur.routy.R
-import com.dr3emur.routy.RoutyViewModel
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import kotlinx.coroutines.launch
@@ -95,6 +95,7 @@ fun LoginScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            // TODO: Rimuovere interfaccia grafica di test per il client http una volta finiti i test di auth
             // ---------------- interfaccia grafica di test per il client http -------------
 
             val scope = rememberCoroutineScope()
@@ -164,7 +165,8 @@ fun LoginScreen(
                 onClick = {
                     if (identificativo.isBlank() || password.isBlank()) {
                         messaggioErrore = "Inserisci credenziali valide"
-                    } else if (/*viewModel.login(identificativo.trim(), password)*/true) { // commented for testing
+                        // TODO: Implementare effettivo login in LoginScreen
+                    } else if (viewModel.login(identificativo.trim(), password)) {
                         loginScope.launch {
                             try {
                                 val token = viewModel.routyClient.loginCall(LoginRequest(identificativo,password,"emailDiTest@gmail.com"))

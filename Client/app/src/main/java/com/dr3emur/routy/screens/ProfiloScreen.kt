@@ -74,10 +74,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dr3emur.routy.ArchetipoViaggiatore
+import com.dr3emur.routy.models.ArchetipoViaggiatore
 import com.dr3emur.routy.BadgeDefinizione
 import com.dr3emur.routy.CatalogoBadgeRouty
-import com.dr3emur.routy.CategoriaViaggio
+import com.dr3emur.routy.models.CategoriaViaggio
 import com.dr3emur.routy.RoutyPasswordValidator
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyProgressioneExp
@@ -85,11 +85,9 @@ import com.dr3emur.routy.RoutySfondoScuro
 import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.RoutyVerdeMenta
 import com.dr3emur.routy.RoutyVerdeSalvia
-import com.dr3emur.routy.RoutyViewModel
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 import kotlin.collections.chunked
-import kotlin.collections.component1
-import kotlin.collections.component2
 import kotlin.collections.forEach
 import kotlin.math.roundToInt
 

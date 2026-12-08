@@ -1,0 +1,113 @@
+package com.dr3emur.routy.models
+
+import com.dr3emur.routy.MotoreProfilazioneRouty
+import com.google.maps.android.compose.MapType
+
+// Valore sentinella per indicare l'assenza di limiti di distanza
+const val RAGGIO_ILLIMITATO = -1f
+
+// Opzioni tema dell'applicazione
+enum class TemaApp(val titolo: String, val descrizione: String) {
+    SISTEMA("Predefinito di sistema", "Segue automaticamente le impostazioni del telefono"),
+    CHIARO("Tema chiaro", "Tonalità luminose verde salvia e petrolio"),
+    SCURO("Tema scuro", "Modalità notturna verde abete riposante")
+}
+
+// Opzioni unità di misura
+enum class UnitaMisura(val titolo: String, val simbolo: String, val fattoreDaKm: Float) {
+    CHILOMETRI("Chilometri (km)", "km", 1f),
+    MIGLIA("Miglia (mi)", "mi", 0.621371f)
+}
+
+// Opzioni stile della mappa
+enum class StileMappa(val titolo: String, val mapType: MapType) {
+    STANDARD("Standard", MapType.NORMAL),
+    SATELLITE("Satellite", MapType.SATELLITE),
+    TERRENO("Terreno", MapType.TERRAIN)
+}
+
+// ============================================================================
+// SISTEMA ARCHETIPI E PROFILAZIONE VIAGGIATORE (SOMMA ATTRIBUTI = 1.0)
+// ============================================================================
+
+enum class ArchetipoViaggiatore(
+    val titolo: String,
+    val descrizioneAbitudini: String
+) {
+    CACCIATORE_ARTE(
+        titolo = "Cacciatore d'arte",
+        descrizioneAbitudini = "Non perdi mai una mostra, una galleria o un museo: viaggi per lasciarti ispirare da opere, collezioni ed esposizioni d'arte."
+    ),
+    CULTORE_PATRIMONIO(
+        titolo = "Cultore del patrimonio",
+        descrizioneAbitudini = "Ami camminare nella storia tra castelli, monumenti iconici, rovine antiche e belvedere culturali carichi di memoria."
+    ),
+    ANIMA_VERDE(
+        titolo = "Anima verde",
+        descrizioneAbitudini = "Ti rigeneri lontano dal cemento, tra parchi nazionali, sentieri panoramici, spiagge selvagge e notti immerse nella natura."
+    ),
+    CERCATORE_ESPERIENZE(
+        titolo = "Cercatore di esperienze",
+        descrizioneAbitudini = "Cerchi il lato più vivace e scenografico di ogni meta: punti panoramici, attrazioni turistiche, giardini botanici e parchi divertimento."
+    ),
+    UMANISTA(
+        titolo = "Umanista",
+        descrizioneAbitudini = "Un perfetto equilibrio tra bellezza artistica e radici storiche: alterni con naturalezza sale museali, monumenti e architetture d'epoca."
+    ),
+    SPIRITO_LIBERO(
+        titolo = "Spirito libero",
+        descrizioneAbitudini = "Segui l'istinto tra paesaggi all'aria aperta e puro svago, unendo escursioni nella natura, spiagge e attrazioni dinamiche."
+    ),
+    GIRAMONDO(
+        titolo = "Giramondo",
+        descrizioneAbitudini = "Curioso e versatile: ami assaporare ogni sfumatura del viaggio mescolando cultura, storia, natura e divertimento senza etichette."
+    )
+}
+
+// ============================================================================
+// MODELLI UTENTE, QUESTIONARIO E VIAGGI
+// ============================================================================
+
+data class Utente(
+    val nome: String,
+    val cognome: String,
+    val dataDiNascita: String,
+    val nomeUtente: String,
+    val email: String,
+    val password: String,
+    // Attributi di profilazione viaggiatore (partono uguali, la loro somma è sempre 1.0)
+    val musei: Double = 0.25,
+    val monumenti: Double = 0.25,
+    val natura: Double = 0.25,
+    val svago: Double = 0.25,
+    val risposteQuestionario: Map<Int, Int> = emptyMap(),
+    val expTotali: Int = 0,
+    val haCompletatoPrimoQuestionario: Boolean = false,
+    val haRifattoQuestionario: Boolean = false
+) {
+    val archetipo: ArchetipoViaggiatore
+        get() = MotoreProfilazioneRouty.determinaArchetipo(
+            musei = musei,
+            monumenti = monumenti,
+            natura = natura,
+            svago = svago
+        )
+}
+
+enum class CategoriaViaggio {
+    IN_CORSO,
+    CRONOLOGIA,
+    LISTA_DESIDERI
+}
+
+data class Viaggio(
+    val id: Int,
+    val destinazione: String,
+    val paese: String,
+    val periodo: String,
+    val categoria: CategoriaViaggio,
+    val tappePreviste: Int,
+    val placeId: String? = null,
+    val latitudine: Double? = null,
+    val longitudine: Double? = null
+)

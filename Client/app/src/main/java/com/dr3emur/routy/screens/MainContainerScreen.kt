@@ -53,7 +53,7 @@ import com.dr3emur.routy.RoutySfondoScuro
 import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.RoutyVerdeMenta
 import com.dr3emur.routy.RoutyVerdeSalvia
-import com.dr3emur.routy.RoutyViewModel
+import com.dr3emur.routy.models.RoutyViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

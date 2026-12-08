@@ -65,9 +65,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dr3emur.routy.ArchetipoViaggiatore
-import com.dr3emur.routy.TemaApp
-import com.dr3emur.routy.Utente
+import com.dr3emur.routy.models.ArchetipoViaggiatore
+import com.dr3emur.routy.models.TemaApp
+import com.dr3emur.routy.models.Utente
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt

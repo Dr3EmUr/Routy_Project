@@ -48,7 +48,7 @@ import com.dr3emur.routy.MotoreProfilazioneRouty
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.RoutyVerdeSalvia
-import com.dr3emur.routy.RoutyViewModel
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 
 @OptIn(ExperimentalMaterial3Api::class)

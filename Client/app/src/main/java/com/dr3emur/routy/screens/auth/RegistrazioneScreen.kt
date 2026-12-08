@@ -30,9 +30,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.dr3emur.routy.screens.IndicatoreSicurezzaPassword
 import com.dr3emur.routy.RoutyPasswordValidator
-import com.dr3emur.routy.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
-import com.dr3emur.routy.Utente
+import com.dr3emur.routy.models.RoutyViewModel
+import com.dr3emur.routy.models.Utente
 
 @Composable
 fun RegistrazioneScreen(
@@ -165,6 +165,7 @@ fun RegistrazioneScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
+                // TODO: Implementare effettiva registrazione in RegistrazioneScreen
                 onClick = {
                     val errorePassword = RoutyPasswordValidator.valida(password)
                     when {

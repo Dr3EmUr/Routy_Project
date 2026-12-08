@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.screens.ImpostazioniScreen
 import com.dr3emur.routy.screens.IniziaViaggioScreen
 import com.dr3emur.routy.screens.MainContainerScreen

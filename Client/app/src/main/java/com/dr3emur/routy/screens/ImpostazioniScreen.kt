@@ -70,11 +70,11 @@ import androidx.compose.ui.unit.dp
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.RoutyVerdeSalvia
-import com.dr3emur.routy.RoutyViewModel
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
-import com.dr3emur.routy.StileMappa
-import com.dr3emur.routy.TemaApp
-import com.dr3emur.routy.UnitaMisura
+import com.dr3emur.routy.models.StileMappa
+import com.dr3emur.routy.models.TemaApp
+import com.dr3emur.routy.models.UnitaMisura
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)

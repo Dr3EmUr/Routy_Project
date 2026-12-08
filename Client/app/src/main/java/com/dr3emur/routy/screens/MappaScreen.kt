@@ -38,7 +38,7 @@ import androidx.core.content.ContextCompat
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeMenta
 import com.dr3emur.routy.RoutyVerdeSalvia
-import com.dr3emur.routy.RoutyViewModel
+import com.dr3emur.routy.models.RoutyViewModel
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap

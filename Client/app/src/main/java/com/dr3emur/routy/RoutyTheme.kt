@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import com.dr3emur.routy.models.TemaApp
 
 // Palette principale Routy + gradazioni armoniche di verde
 val RoutyPetrolio = Color(0xFF2B4C50)        // Colore principale barra superiore e logo
