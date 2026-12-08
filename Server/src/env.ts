@@ -36,3 +36,11 @@ export function getDbConnectionString() {
     const connectionString = process.env["DATABASE_URL"]
     return connectionString ? connectionString : ""
 }
+/**
+ * Restituisce il segreto JWT usato per validare / firmare i token JWT
+ * @returns Il segreto JWT
+ */
+export function getJWTSecret() {
+    const port = process.env["JWT_SECRET"]
+    return port ? port : "@#D3f4ult_S3cr3t#Xx"
+}

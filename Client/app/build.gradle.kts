@@ -76,6 +76,14 @@ dependencies {
     // Maps SDK for Android
     implementation("com.google.android.gms:play-services-maps:20.1.0")
     implementation("com.google.maps.android:maps-compose:4.4.1")
+    implementation("com.google.android.libraries.places:places:4.1.0")
+
+    // Retrofit http client
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
 
 }
 
