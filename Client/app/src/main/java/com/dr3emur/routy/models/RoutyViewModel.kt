@@ -15,6 +15,7 @@ import com.dr3emur.routy.httpclient.RetrofitClient
 import com.dr3emur.routy.httpclient.TokenManager
 import kotlin.math.roundToInt
 
+// TODO: Refactor del viewmodel
 class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
