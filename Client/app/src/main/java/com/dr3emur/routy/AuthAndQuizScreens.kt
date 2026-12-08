@@ -1,7 +1,5 @@
 package com.dr3emur.routy
 
-import android.content.Context
-import android.os.Debug
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import android.util.Log
@@ -24,15 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.application
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
+<<<<<<< HEAD
 import com.dr3emur.routy.httpclient.RetrofitClient
 import kotlinx.coroutines.runBlocking
 import retrofit2.awaitResponse
@@ -74,6 +71,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
+=======
+>>>>>>> http-client-and-auth
 
 @Composable
 fun LoginScreen(
@@ -132,7 +131,7 @@ fun LoginScreen(
                 onClick = ({
                     scope.launch {
                         try {
-                            val client = viewModel.RoutyClient
+                            val client = viewModel.routyClient
                             requestDebugText = client.rootCall()
 
                         }
@@ -193,11 +192,12 @@ fun LoginScreen(
                 onClick = {
                     if (identificativo.isBlank() || password.isBlank()) {
                         messaggioErrore = "Inserisci credenziali valide"
-                    } else if (viewModel.login(identificativo.trim(), password)) {
+                    } else if (/*viewModel.login(identificativo.trim(), password)*/true) { // commented for testing
                         loginScope.launch {
                             try {
-                                viewModel.RoutyClient.loginCall(LoginRequest(identificativo,password,"emailDiTest@gmail.com"))
-                                onLoginSuccess()
+                                val token = viewModel.routyClient.loginCall(LoginRequest(identificativo,password,"emailDiTest@gmail.com"))
+                                viewModel.tokenManager.saveToken(token)
+                                //onLoginSuccess() commented for testing
                             } catch (Ex : Exception)
                             {
                                 Log.w("LoginAttempt","There was an error in login")

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.dr3emur.routy.httpclient.RetrofitClient
+import com.dr3emur.routy.httpclient.TokenManager
 import com.google.maps.android.compose.MapType
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -785,6 +786,25 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         ripristinaSessione()
     }
 
+<<<<<<< HEAD
+=======
+    val domandeQuestionario: List<DomandaQuestionario> = (1..10).map { numeroDomanda ->
+        DomandaQuestionario(
+            id = numeroDomanda,
+            testoDomanda = "Domanda $numeroDomanda",
+            opzioni = listOf(
+                "Risposta 1",
+                "Risposta 2",
+                "Risposta 3",
+                "Risposta 4"
+            )
+        )
+    }
+
+    val tokenManager = TokenManager(application)
+    val routyClient = RetrofitClient.create(tokenManager)
+
+>>>>>>> http-client-and-auth
     val listaViaggi = mutableStateListOf(
         Viaggio(1, "Costiera Amalfitana", "Italia", "In corso • 4 giorni", CategoriaViaggio.IN_CORSO, 6),
         Viaggio(2, "Kyoto e Nara", "Giappone", "Ottobre 2025", CategoriaViaggio.CRONOLOGIA, 12),

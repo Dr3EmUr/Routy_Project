@@ -24,8 +24,20 @@ export function getGeminiApiKey() {
  * @returns La porta su cui mettere in ascolto il server
  */
 export function getServerPort() {
-    const port = process.env["PORT"]
-    return port ? port : 3000
+    try
+    {
+        const envValue = process.env["PORT"]
+        if (!envValue)
+            throw new Error()
+
+        const port = parseInt(envValue)
+        return port
+    }
+    catch
+    {
+        return 3000 // default value
+    }
+    
 }
 
     /**

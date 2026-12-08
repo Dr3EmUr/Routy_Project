@@ -24,23 +24,25 @@ const port = getServerPort();
 
 app.use(express.json())
 
-app.use((req,res,next) => {})
-
 app.get("/", (req,res) => {
-    res.send(JSON.stringify("Hello!"))
     const authHeader = req.headers["authorization"]
     const token = authHeader && authHeader.split(' ')[1];
-    if (token != undefined) {
+    if (token) {
 
         const p = jwt.decode(token) as AuthUserPayload | undefined;
-        console.log(p?.username)        
+        console.log(p?.username)    
+        return res.json(p?.username)
     }
+    else
+        return res.send("No auth was found!")
 })
 
 app.post("/login", (req,res) =>
 {
     const {username, password, email} = req.body
     // assume db check of credentials
+
+    console.log("Login request")
 
     const jwtSecret = getJWTSecret();
     const userPayload : AuthUserPayload = {
@@ -54,6 +56,11 @@ app.post("/login", (req,res) =>
     return res.json(token)
 })
 
-app.listen(port, () => {
-    console.log(`Server listening at http://localhost:${port}`);
+app.listen(port, (err) => {
+    if (err)
+    {
+        console.warn(err.message)
+    }
+    else
+        console.log(`Server listening at http://localhost:${port}`);
 })
