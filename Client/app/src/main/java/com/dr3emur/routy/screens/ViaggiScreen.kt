@@ -1,6 +1,7 @@
 package com.dr3emur.routy.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +49,8 @@ import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.models.Viaggio
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.rememberCoroutineScope
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViaggiScreen(
@@ -64,6 +67,7 @@ fun ViaggiScreen(
 
     val viaggiFiltrati = viewModel.listaViaggi.filter { it.categoria == categoriaSelezionata }
     val conteggioDesideri = viewModel.listaViaggi.count { it.categoria == CategoriaViaggio.LISTA_DESIDERI }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -173,6 +177,8 @@ fun ViaggiScreen(
                                     },
                                     onEsplora = {
                                         avviaEsplorazioneVersoServer(
+                                            viewModel = viewModel,
+                                            scope = scope,
                                             destinazione = viaggio.destinazione,
                                             numeroTappe = viaggio.tappePreviste,
                                             latitudine = viaggio.latitudine,
@@ -182,22 +188,55 @@ fun ViaggiScreen(
                                     }
                                 )
                             } else {
+                                val isInCorso = viaggio.categoria == CategoriaViaggio.IN_CORSO
                                 Card(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            if (isInCorso) {
+                                                Modifier.clickable { viewModel.apriEsplorazione(viaggio) }
+                                            } else {
+                                                Modifier
+                                            }
+                                        ),
                                     shape = RoundedCornerShape(18.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.25f)),
+                                    border = BorderStroke(
+                                        width = if (isInCorso) 1.5.dp else 1.dp,
+                                        color = if (isInCorso) RoutyPetrolio.copy(alpha = 0.55f)
+                                        else RoutyVerdeBosco.copy(alpha = 0.25f)
+                                    ),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text(
-                                            text = viaggio.destinazione,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = viaggio.destinazione,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (isInCorso) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(50),
+                                                    color = RoutyPetrolio.copy(alpha = 0.14f)
+                                                ) {
+                                                    Text(
+                                                        text = "Apri mappa e tappe",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = RoutyPetrolio,
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
                                         Text(
                                             text = "${viaggio.paese} • ${viaggio.periodo}",
                                             style = MaterialTheme.typography.bodySmall,
@@ -225,6 +264,7 @@ fun ViaggiScreen(
         }
     }
 }
+
 
 @Composable
 private fun WishlistViaggioCard(
@@ -316,16 +356,4 @@ private fun WishlistViaggioCard(
             }
         }
     }
-}
-
-// TODO: Sposta avviaEsplorazioneVersoServer in un punto in cui abbia più senso
-public fun avviaEsplorazioneVersoServer(
-    destinazione: String,
-    numeroTappe: Int,
-    latitudine: Double?,
-    longitudine: Double?,
-    placeId: String?
-) {
-    // TODO: Collegare qui la chiamata HTTP al server Routy passando:
-    // destinazione, numeroTappe, latitudine, longitudine, placeId e profilo utente
 }

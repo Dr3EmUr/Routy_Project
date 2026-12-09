@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
+import com.dr3emur.routy.models.PuntoInteresse
 import com.dr3emur.routy.ottieniMapsApiKeyDaManifest
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.libraries.places.api.Places
@@ -71,6 +73,7 @@ import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private data class SuggerimentoLuogo(
@@ -95,6 +98,7 @@ fun IniziaViaggioScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     // Inizializza Places SDK leggendo automaticamente la chiave già presente nell'AndroidManifest
     val placesClient = remember {
@@ -531,6 +535,8 @@ fun IniziaViaggioScreen(
                                 Button(
                                     onClick = {
                                         avviaEsplorazioneVersoServer(
+                                            viewModel = viewModel,
+                                            scope = scope,
                                             destinazione = meta.comuneRiferimento,
                                             numeroTappe = viewModel.numeroPuntiInteresse,
                                             latitudine = meta.coordinate.latitude,
@@ -661,4 +667,80 @@ private fun estraiComuneDaPlace(place: Place): String? {
 private fun estraiPaeseDaPlace(place: Place): String? {
     val componenti = place.addressComponents?.asList() ?: return null
     return componenti.firstOrNull { "country" in it.types }?.name
+}
+fun avviaEsplorazioneVersoServer(
+    viewModel: RoutyViewModel,
+    scope: kotlinx.coroutines.CoroutineScope,
+    destinazione: String,
+    numeroTappe: Int,
+    latitudine: Double?,
+    longitudine: Double?,
+    placeId: String?
+) {
+    scope.launch {
+        try {
+            val puntiGenerati = viewModel.eseguiConCaricamento(
+                messaggio = "Creazione itinerario per $destinazione...",
+                sottotitolo = "Stiamo selezionando $numeroTappe tappe adatte al tuo profilo."
+            ) {
+                // Attesa simulata (in futuro qui andrà la risposta reale del server)
+                kotlinx.coroutines.delay(2000L)
+                generaPuntiInteresseSimulati(
+                    destinazione = destinazione,
+                    numeroTappe = numeroTappe,
+                    latBase = latitudine ?: 41.1171,
+                    lngBase = longitudine ?: 16.8719
+                )
+            }
+
+            viewModel.avviaNuovaEsplorazione(
+                destinazione = destinazione,
+                paese = "Italia",
+                tappe = numeroTappe,
+                latitudine = latitudine,
+                longitudine = longitudine,
+                placeId = placeId,
+                puntiInteresse = puntiGenerati
+            )
+        } catch (e: Exception) {
+            viewModel.mostraErroreDaEccezione(
+                throwable = e,
+                messaggioUtente = "Impossibile generare l'itinerario per $destinazione."
+            )
+        }
+    }
+}
+
+private fun generaPuntiInteresseSimulati(
+    destinazione: String,
+    numeroTappe: Int,
+    latBase: Double,
+    lngBase: Double
+): List<PuntoInteresse> {
+    val modelli = listOf(
+        Triple("Centro Storico di $destinazione", "Monumenti", "Passeggiata tra vicoli storici, piazze e architetture tipiche."),
+        Triple("Museo Civico e Pinacoteca", "Musei", "Collezione permanente dedicata alla storia e all'arte locale."),
+        Triple("Belvedere e Parco Urbano", "Natura", "Area verde panoramica ideale per una sosta rilassante."),
+        Triple("Corso Principale e Botteghe", "Svago", "Cuore pulsante della città tra locali storici e artigianato."),
+        Triple("Basilica e Cattedrale Antica", "Monumenti", "Uno dei luoghi simbolici più rappresentativi di $destinazione."),
+        Triple("Lungomare / Passeggiata Panoramica", "Natura", "Percorso pedonale aperto con scorci suggestivi.")
+    )
+
+    return (1..numeroTappe).map { indice ->
+        val (nome, categoria, descrizione) = modelli[(indice - 1) % modelli.size]
+        val offsetLat = ((indice % 3) - 1) * 0.0045 + (indice * 0.0012)
+        val offsetLng = (((indice + 1) % 3) - 1) * 0.0045 - (indice * 0.0010)
+
+        PuntoInteresse(
+            id = "${destinazione}_poi_$indice",
+            ordine = indice,
+            nome = if (indice > modelli.size) "$nome ($indice)" else nome,
+            categoria = categoria,
+            descrizione = descrizione,
+            indirizzo = "$destinazione, Tappa $indice",
+            latitudine = latBase + offsetLat,
+            longitudine = lngBase + offsetLng,
+            durataStimataMinuti = 30 + (indice % 3) * 15
+        )
+    }
 }

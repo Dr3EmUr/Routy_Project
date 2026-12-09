@@ -183,6 +183,109 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
             authLayer.salvaSessione(aggiornato)
         }
     }
+    var erroreGlobale by mutableStateOf<ErroreApp?>(null)
+        private set
+
+    fun mostraErrore(errore: ErroreApp) {
+        statoCaricamento = null
+        erroreGlobale = errore
+    }
+
+    fun mostraErroreDaEccezione(
+        throwable: Throwable,
+        messaggioUtente: String? = null,
+        onRiprova: (() -> Unit)? = null
+    ) {
+        statoCaricamento = null
+        erroreGlobale = ErroreApp.daEccezione(
+            throwable = throwable,
+            messaggioUtente = messaggioUtente,
+            onRiprova = onRiprova
+        )
+    }
+
+    fun chiudiErrore() {
+        erroreGlobale = null
+    }
+
+    var esplorazioneAttiva by mutableStateOf<Viaggio?>(null)
+        private set
+
+    fun avviaNuovaEsplorazione(
+        destinazione: String,
+        paese: String,
+        tappe: Int,
+        latitudine: Double?,
+        longitudine: Double?,
+        placeId: String?,
+        puntiInteresse: List<PuntoInteresse>
+    ) {
+        val nuovoId = (listaViaggi.maxOfOrNull { it.id } ?: 0) + 1
+        val nuovoViaggio = Viaggio(
+            id = nuovoId,
+            destinazione = destinazione.trim(),
+            paese = paese.ifBlank { "Italia" },
+            periodo = "In corso",
+            categoria = CategoriaViaggio.IN_CORSO,
+            tappePreviste = puntiInteresse.size.takeIf { it > 0 } ?: tappe,
+            placeId = placeId,
+            latitudine = latitudine,
+            longitudine = longitudine,
+            puntiInteresse = puntiInteresse
+        )
+        listaViaggi.add(0, nuovoViaggio)
+        esplorazioneAttiva = nuovoViaggio
+    }
+
+    fun apriEsplorazione(viaggio: Viaggio) {
+        esplorazioneAttiva = viaggio
+    }
+
+    fun chiudiSchermataEsplorazione() {
+        // Esce dalla vista mappa/tappe ma lascia il viaggio salvato nella sezione "In corso"
+        esplorazioneAttiva = null
+    }
+
+    fun annullaEsplorazioneCorrente() {
+        // Elimina definitivamente l'esplorazione anche da "In corso"
+        val corrente = esplorazioneAttiva ?: return
+        listaViaggi.removeAll { it.id == corrente.id }
+        esplorazioneAttiva = null
+    }
+
+    var statoCaricamento by mutableStateOf<StatoCaricamento?>(null)
+        private set
+
+    fun mostraCaricamento(
+        messaggio: String = "Caricamento in corso...",
+        sottotitolo: String? = null
+    ) {
+        statoCaricamento = StatoCaricamento(
+            messaggio = messaggio,
+            sottotitolo = sottotitolo
+        )
+    }
+
+    fun nascondiCaricamento() {
+        statoCaricamento = null
+    }
+
+    /**
+     * Esegue un'operazione asincrona mostrando automaticamente l'overlay
+     * e garantendo la sua chiusura al termine (anche in caso di errore).
+     */
+    suspend fun <T> eseguiConCaricamento(
+        messaggio: String = "Caricamento in corso...",
+        sottotitolo: String? = null,
+        blocco: suspend () -> T
+    ): T {
+        mostraCaricamento(messaggio = messaggio, sottotitolo = sottotitolo)
+        return try {
+            blocco()
+        } finally {
+            nascondiCaricamento()
+        }
+    }
 
     // (non ideale tenerlo qui, ma funziona e non c'è tempo)
     // ---------------------------- API LAYER --------------------------------

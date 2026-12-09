@@ -62,6 +62,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dr3emur.routy.models.ErroreApp
+import com.dr3emur.routy.models.TipoErroreRouty
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

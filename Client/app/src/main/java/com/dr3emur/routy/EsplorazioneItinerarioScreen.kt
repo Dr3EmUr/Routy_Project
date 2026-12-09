@@ -71,6 +71,9 @@ import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.IconButton
+import com.dr3emur.routy.models.PuntoInteresse
+import com.dr3emur.routy.models.Viaggio
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EsplorazioneItinerarioScreen(

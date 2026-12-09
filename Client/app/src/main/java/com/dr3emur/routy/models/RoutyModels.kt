@@ -1,9 +1,7 @@
-package com.dr3emur.routy
+package com.dr3emur.routy.models
 
 import com.dr3emur.routy.MotoreProfilazioneRouty
 import com.google.maps.android.compose.MapType
-import kotlin.math.pow
-import kotlin.math.roundToInt
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
