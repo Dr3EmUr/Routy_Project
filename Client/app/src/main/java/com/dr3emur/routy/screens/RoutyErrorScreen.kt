@@ -1,4 +1,4 @@
-package com.dr3emur.routy
+package com.dr3emur.routy.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -62,6 +62,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dr3emur.routy.RoutyPetrolio
+import com.dr3emur.routy.RoutyVerdeBosco
+import com.dr3emur.routy.RoutyVerdeSalvia
+import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.models.ErroreApp
 import com.dr3emur.routy.models.TipoErroreRouty
 
@@ -202,7 +206,11 @@ fun RoutyErrorScreen(
                         // Sezione espandibile per log / codice HTTP / stacktrace breve
                         if (!errore.dettaglioTecnico.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(
+                                    alpha = 0.5f
+                                )
+                            )
 
                             Row(
                                 modifier = Modifier

@@ -1,4 +1,4 @@
-package com.dr3emur.routy
+package com.dr3emur.routy.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -209,9 +209,9 @@ fun EsplorazioneItinerarioScreen(
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = RoutyPetrolio)
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = _root_ide_package_.com.dr3emur.routy.RoutyPetrolio)
                 )
-                HorizontalDivider(thickness = 2.dp, color = RoutyVerdeSalvia.copy(alpha = 0.65f))
+                HorizontalDivider(thickness = 2.dp, color = _root_ide_package_.com.dr3emur.routy.RoutyVerdeSalvia.copy(alpha = 0.65f))
             }
         }
     ) { padding ->
@@ -242,7 +242,7 @@ fun EsplorazioneItinerarioScreen(
                     if (punti.size > 1) {
                         Polyline(
                             points = punti.map { LatLng(it.latitudine, it.longitudine) },
-                            color = RoutyPetrolio,
+                            color = _root_ide_package_.com.dr3emur.routy.RoutyPetrolio,
                             width = 8f
                         )
                     }
@@ -274,7 +274,7 @@ fun EsplorazioneItinerarioScreen(
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                        border = BorderStroke(1.dp, RoutyPetrolio.copy(alpha = 0.45f)),
+                        border = BorderStroke(1.dp, _root_ide_package_.com.dr3emur.routy.RoutyPetrolio.copy(alpha = 0.45f)),
                         shadowElevation = 4.dp
                     ) {
                         Row(
@@ -284,7 +284,7 @@ fun EsplorazioneItinerarioScreen(
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
                                 contentDescription = null,
-                                tint = RoutyPetrolio,
+                                tint = _root_ide_package_.com.dr3emur.routy.RoutyPetrolio,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -301,7 +301,7 @@ fun EsplorazioneItinerarioScreen(
             }
 
             // 2. SEZIONE INFERIORE: LISTA STILE BADGE DEI PUNTI DI INTERESSE
-            RoutyWavyBackground(
+            _root_ide_package_.com.dr3emur.routy.RoutyWavyBackground(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.54f)
@@ -367,7 +367,7 @@ private fun PuntoInteresseBadgeItem(
     val bordoBadge = if (isSelezionato) {
         BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
     } else {
-        BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.28f))
+        BorderStroke(1.dp, _root_ide_package_.com.dr3emur.routy.RoutyVerdeBosco.copy(alpha = 0.28f))
     }
 
     Surface(
@@ -510,6 +510,6 @@ private fun stileCategoriaPoi(categoria: String): Pair<ImageVector, Color> {
         "monumenti" -> Icons.Default.AccountBalance to Color(0xFF9A6B2F)
         "natura" -> Icons.Default.Park to Color(0xFF2D6A4F)
         "svago" -> Icons.Default.Attractions to Color(0xFFD97706)
-        else -> Icons.Default.Explore to RoutyPetrolio
+        else -> Icons.Default.Explore to _root_ide_package_.com.dr3emur.routy.RoutyPetrolio
     }
 }
