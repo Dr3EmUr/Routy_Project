@@ -8,6 +8,7 @@ const port = getServerPort();
 
 app.use(express.json())
 
+// testing endpoint, purpose is to return your own username if you were logged in, to delete in production
 app.get("/", (req,res) => {
     const authHeader = req.headers["authorization"]
     const token = authHeader && authHeader.split(' ')[1];
@@ -23,11 +24,9 @@ app.get("/", (req,res) => {
 
 app.post("/login", (req,res) =>
 {
-    const {username, password, email} = req.body
-    // assume db check of credentials
-
-    console.log("Login request")
-
+    const reqBody : LoginRequest = req.body 
+    // Incompleto
+    /*
     const jwtSecret = getJWTSecret();
     const userPayload : AuthUserPayload = {
         username: username,
@@ -37,7 +36,7 @@ app.post("/login", (req,res) =>
 
     const token = jwt.sign(userPayload,jwtSecret)
 
-    return res.json(token)
+    return res.json(token)*/
 })
 
 app.listen(port, (err) => {

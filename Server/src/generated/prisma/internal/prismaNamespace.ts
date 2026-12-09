@@ -536,7 +536,12 @@ export const UserScalarFieldEnum = {
   PasswordHash: 'PasswordHash',
   Nome: 'Nome',
   Cognome: 'Cognome',
-  DataDiNascita: 'DataDiNascita'
+  DataDiNascita: 'DataDiNascita',
+  musei: 'musei',
+  monumenti: 'monumenti',
+  natura: 'natura',
+  svago: 'svago',
+  expTotali: 'expTotali'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
