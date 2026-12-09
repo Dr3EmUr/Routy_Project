@@ -112,7 +112,7 @@ fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
                     navController.navigate("questionario")
                 },
                 onLogout = {
-                    routyViewModel.logout()
+                    routyViewModel.authLayer.logout()
                     navController.navigate("login") {
                         popUpTo(0) { inclusive = true }
                     }

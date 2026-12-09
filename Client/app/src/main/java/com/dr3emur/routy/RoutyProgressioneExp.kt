@@ -1,21 +1,12 @@
 package com.dr3emur.routy
 
+import com.dr3emur.routy.RoutyProgressioneExp.expRichiestaPerLivello
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
 // ============================================================================
 // SISTEMA LIVELLI ED ESPERIENZA (EXP)
 // ============================================================================
-
-data class StatoLivello(
-    val livello: Int,
-    val titoloRango: String,
-    val expTotali: Int,
-    val expNelLivelloCorrente: Int,
-    val expNecessariaProssimoLivello: Int,
-    val progressoLivello: Float,
-    val isLivelloMax: Boolean
-)
 
 object RoutyProgressioneExp {
     const val LIVELLO_MIN = 0
@@ -45,6 +36,17 @@ object RoutyProgressioneExp {
             else -> "Turista"
         }
     }
+
+    // TODO: Sistema aggiungiExp
+    /*fun aggiungiExp(puntiExp: Int) {
+        if (puntiExp <= 0) return
+        val corrente = utenteCorrente ?: return
+        val aggiornato = corrente.copy(expTotali = corrente.expTotali + puntiExp)
+        utenteCorrente = aggiornato
+        val index = utentiRegistrati.indexOfFirst { it.email == corrente.email }
+        if (index != -1) utentiRegistrati[index] = aggiornato
+        salvaSessione(aggiornato)
+    }*/
 
     fun calcolaStatoLivello(expTotali: Int): StatoLivello {
         val expSicura = expTotali.coerceAtLeast(0)
@@ -80,3 +82,12 @@ object RoutyProgressioneExp {
         )
     }
 }
+data class StatoLivello(
+    val livello: Int,
+    val titoloRango: String,
+    val expTotali: Int,
+    val expNelLivelloCorrente: Int,
+    val expNecessariaProssimoLivello: Int,
+    val progressoLivello: Float,
+    val isLivelloMax: Boolean
+)

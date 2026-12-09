@@ -69,21 +69,23 @@ enum class ArchetipoViaggiatore(
 // ============================================================================
 
 data class Utente(
-    val nome: String,
-    val cognome: String,
+    val userId : Int,
+    val nome: String?,
+    val cognome: String?,
     val dataDiNascita: String,
     val nomeUtente: String,
     val email: String,
-    val password: String,
+    val password: String?,
     // Attributi di profilazione viaggiatore (partono uguali, la loro somma è sempre 1.0)
     val musei: Double = 0.25,
     val monumenti: Double = 0.25,
     val natura: Double = 0.25,
     val svago: Double = 0.25,
-    val risposteQuestionario: Map<Int, Int> = emptyMap(),
     val expTotali: Int = 0,
+    // IMO dovrebbero essere altrove, ora vediamo
+    /*val risposteQuestionario: Map<Int, Int> = emptyMap(),
     val haCompletatoPrimoQuestionario: Boolean = false,
-    val haRifattoQuestionario: Boolean = false
+    val haRifattoQuestionario: Boolean = false*/
 ) {
     val archetipo: ArchetipoViaggiatore
         get() = MotoreProfilazioneRouty.determinaArchetipo(

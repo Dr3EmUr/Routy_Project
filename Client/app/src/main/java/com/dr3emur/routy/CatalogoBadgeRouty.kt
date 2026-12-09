@@ -4,21 +4,6 @@ package com.dr3emur.routy
 // SISTEMA BADGE (LIVELLI, AZIONI SPECIALI E COMPLETAMENTO)
 // ============================================================================
 
-sealed class CondizioneBadge {
-    data class RaggiungiLivello(val livelloRichiesto: Int) : CondizioneBadge()
-    data object QuestionarioRifatto : CondizioneBadge()
-    data object TuttiIBadgeCompletati : CondizioneBadge()
-    data class ViaggiCompletati(val numeroViaggi: Int) : CondizioneBadge()
-}
-
-data class BadgeDefinizione(
-    val id: String,
-    val nome: String,
-    val requisitoBreve: String,
-    val descrizioneSblocco: String,
-    val condizione: CondizioneBadge
-)
-
 object CatalogoBadgeRouty {
     val tuttiIBadge: List<BadgeDefinizione> = listOf(
         BadgeDefinizione(
@@ -104,3 +89,18 @@ object CatalogoBadgeRouty {
         }
     }
 }
+
+sealed class CondizioneBadge {
+    data class RaggiungiLivello(val livelloRichiesto: Int) : CondizioneBadge()
+    data object QuestionarioRifatto : CondizioneBadge()
+    data object TuttiIBadgeCompletati : CondizioneBadge()
+    data class ViaggiCompletati(val numeroViaggi: Int) : CondizioneBadge()
+}
+
+data class BadgeDefinizione(
+    val id: String,
+    val nome: String,
+    val requisitoBreve: String,
+    val descrizioneSblocco: String,
+    val condizione: CondizioneBadge
+)

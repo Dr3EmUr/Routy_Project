@@ -3,28 +3,6 @@ package com.dr3emur.routy
 import com.dr3emur.routy.models.ArchetipoViaggiatore
 import kotlin.math.roundToInt
 
-data class ProfiloAttributiUtente(
-    val musei: Double,
-    val monumenti: Double,
-    val natura: Double,
-    val svago: Double
-)
-
-data class OpzioneProfilazione(
-    val testo: String,
-    val deltaMusei: Double,
-    val deltaMonumenti: Double,
-    val deltaNatura: Double,
-    val deltaSvago: Double
-)
-
-data class DomandaProfilazione(
-    val id: Int,
-    val testoDomanda: String,
-    val opzioni: List<OpzioneProfilazione>,
-    val isApprofondimento: Boolean = false
-)
-
 object MotoreProfilazioneRouty {
     const val TOTALE_DOMANDE_QUESTIONARIO = 12
 
@@ -357,3 +335,25 @@ object MotoreProfilazioneRouty {
         }
     }
 }
+
+data class ProfiloAttributiUtente(
+    val musei: Double,
+    val monumenti: Double,
+    val natura: Double,
+    val svago: Double
+)
+
+data class OpzioneProfilazione(
+    val testo: String,
+    val deltaMusei: Double,
+    val deltaMonumenti: Double,
+    val deltaNatura: Double,
+    val deltaSvago: Double
+)
+
+data class DomandaProfilazione(
+    val id: Int,
+    val testoDomanda: String,
+    val opzioni: List<OpzioneProfilazione>,
+    val isApprofondimento: Boolean = false
+)

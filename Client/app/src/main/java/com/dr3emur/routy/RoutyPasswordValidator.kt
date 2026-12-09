@@ -4,6 +4,24 @@ package com.dr3emur.routy
 // VALIDATORE PASSWORD MEDIO-FORTE (REGISTRAZIONE E CAMBIO CREDENZIALI)
 // ============================================================================
 
+object RoutyPasswordValidator {
+    const val LUNGHEZZA_MINIMA = 8
+
+    fun analizza(password: String): RisultatoValidazionePassword {
+        return RisultatoValidazionePassword(
+            haLunghezzaMinima = password.length >= LUNGHEZZA_MINIMA,
+            haMaiuscola = password.any { it.isUpperCase() },
+            haMinuscola = password.any { it.isLowerCase() },
+            haNumero = password.any { it.isDigit() },
+            haCarattereSpeciale = password.any { !it.isLetterOrDigit() && !it.isWhitespace() },
+            nessunSpazio = password.none { it.isWhitespace() }
+        )
+    }
+
+    fun valida(password: String): String? = analizza(password).primoErrore()
+}
+
+
 data class RisultatoValidazionePassword(
     val haLunghezzaMinima: Boolean,
     val haMaiuscola: Boolean,
@@ -50,21 +68,4 @@ data class RisultatoValidazionePassword(
         if (!haCarattereSpeciale) return "Inserisci almeno un carattere speciale (es. ! @ # $ % & *)."
         return null
     }
-}
-
-object RoutyPasswordValidator {
-    const val LUNGHEZZA_MINIMA = 8
-
-    fun analizza(password: String): RisultatoValidazionePassword {
-        return RisultatoValidazionePassword(
-            haLunghezzaMinima = password.length >= LUNGHEZZA_MINIMA,
-            haMaiuscola = password.any { it.isUpperCase() },
-            haMinuscola = password.any { it.isLowerCase() },
-            haNumero = password.any { it.isDigit() },
-            haCarattereSpeciale = password.any { !it.isLetterOrDigit() && !it.isWhitespace() },
-            nessunSpazio = password.none { it.isWhitespace() }
-        )
-    }
-
-    fun valida(password: String): String? = analizza(password).primoErrore()
 }

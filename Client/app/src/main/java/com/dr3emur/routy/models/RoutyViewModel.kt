@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.dr3emur.routy.AuthLayer
 import com.dr3emur.routy.MotoreProfilazioneRouty
 import com.dr3emur.routy.RoutyPasswordValidator
 import com.dr3emur.routy.httpclient.RetrofitClient
@@ -48,29 +49,9 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     val isRaggioIllimitato: Boolean
         get() = raggioRandomoutyKm == RAGGIO_ILLIMITATO
 
-    private val utentiRegistrati = mutableStateListOf(
-        Utente(
-            nome = "Mario",
-            cognome = "Rossi",
-            dataDiNascita = "15/05/1998",
-            nomeUtente = "mario_explorer",
-            email = "mario@routy.app",
-            password = "Password123!",
-            musei = 0.25,
-            monumenti = 0.25,
-            natura = 0.25,
-            svago = 0.25,
-            expTotali = 2350
-        )
-    )
-
     init {
         ripristinaPreferenzeApp()
-        ripristinaSessione()
     }
-
-    val tokenManager = TokenManager(application)
-    val routyClient = RetrofitClient.create(tokenManager)
 
     val listaViaggi = mutableStateListOf(
         Viaggio(1, "Costiera Amalfitana", "Italia", "In corso • 4 giorni", CategoriaViaggio.IN_CORSO, 6),
@@ -133,16 +114,6 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun aggiungiExp(puntiExp: Int) {
-        if (puntiExp <= 0) return
-        val corrente = utenteCorrente ?: return
-        val aggiornato = corrente.copy(expTotali = corrente.expTotali + puntiExp)
-        utenteCorrente = aggiornato
-        val index = utentiRegistrati.indexOfFirst { it.email == corrente.email }
-        if (index != -1) utentiRegistrati[index] = aggiornato
-        salvaSessione(aggiornato)
-    }
-
     fun cambiaTema(nuovoTema: TemaApp) {
         temaSelezionato = nuovoTema
         prefs.edit().putString("tema_app", nuovoTema.name).apply()
@@ -195,158 +166,12 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         numeroPuntiInteresse = if (poiSalvati in listOf(5, 10, 15, 20)) poiSalvati else 10
     }
 
-    /* TODO: separare le funzioni di autenticazione in viewmodel nella componente di
-        rete / stato generale dell'app e nella componente di gestione dello stato di presentazione*/
-    // TODO: Rendere login funzionante con il backend
-    fun login(identificativo: String, password: String): Boolean {
-        val utenteTrovato = utentiRegistrati.find {
-            (it.email.equals(identificativo, ignoreCase = true) ||
-                    it.nomeUtente.equals(identificativo, ignoreCase = true)) &&
-                    it.password == password
-        }
-        return if (utenteTrovato != null) {
-            utenteCorrente = utenteTrovato
-            salvaSessione(utenteTrovato)
-            true
-        } else {
-            false
-        }
-    }
+    // (non ideale tenerlo qui, ma funziona e non c'è tempo)
+    // ---------------------------- API LAYER --------------------------------
+    val tokenManager = TokenManager(application)
+    val routyClient = RetrofitClient.create(tokenManager)
+    val authLayer = AuthLayer(application,routyClient,tokenManager)
+    // -------------------------- FINE API LAYER ------------------------------
 
-    // TODO: Rendere registraUtente funzionante con il backend
-    fun registraUtente(nuovoUtente: Utente): String? {
-        if (utentiRegistrati.any { it.email.equals(nuovoUtente.email, ignoreCase = true) }) {
-            return "Email già registrata"
-        }
-        if (utentiRegistrati.any { it.nomeUtente.equals(nuovoUtente.nomeUtente, ignoreCase = true) }) {
-            return "Nome utente non disponibile"
-        }
-        val errorePassword = RoutyPasswordValidator.valida(nuovoUtente.password)
-        if (errorePassword != null) {
-            return errorePassword
-        }
-        val utenteInizializzato = nuovoUtente.copy(
-            musei = 0.25,
-            monumenti = 0.25,
-            natura = 0.25,
-            svago = 0.25
-        )
-        utentiRegistrati.add(utenteInizializzato)
-        utenteCorrente = utenteInizializzato
-        salvaSessione(utenteInizializzato)
-        return null
-    }
-    // TODO: Rendere salvaRisposteQuestionario funzionante con il backend
-    fun salvaRisposteQuestionario(risposte: Map<Int, Int>) {
-        utenteCorrente?.let { utente ->
-            val attributiCalcolati = MotoreProfilazioneRouty.calcolaAttributiDaRisposte(risposte)
-            val isRipetizione = utente.haRifattoQuestionario || utente.haCompletatoPrimoQuestionario
 
-            val aggiornato = utente.copy(
-                musei = attributiCalcolati.musei,
-                monumenti = attributiCalcolati.monumenti,
-                natura = attributiCalcolati.natura,
-                svago = attributiCalcolati.svago,
-                risposteQuestionario = risposte,
-                haCompletatoPrimoQuestionario = true,
-                haRifattoQuestionario = isRipetizione
-            )
-            utenteCorrente = aggiornato
-            val index = utentiRegistrati.indexOfFirst { it.email == utente.email }
-            if (index != -1) utentiRegistrati[index] = aggiornato
-            salvaSessione(aggiornato)
-        }
-    }
-
-    // TODO: Rendere aggiornaCredenziali funzionante con il backend
-    fun aggiornaCredenziali(nuovoNomeUtente: String, nuovaPassword: String): String? {
-        val corrente = utenteCorrente ?: return "Nessun utente connesso."
-        val nomeOccupato = utentiRegistrati.any {
-            it.email != corrente.email && it.nomeUtente.equals(nuovoNomeUtente, ignoreCase = true)
-        }
-        if (nomeOccupato) return "Nome utente già utilizzato da un altro account."
-
-        if (nuovaPassword != corrente.password) {
-            val errorePassword = RoutyPasswordValidator.valida(nuovaPassword)
-            if (errorePassword != null) return errorePassword
-        }
-
-        val aggiornato = corrente.copy(
-            nomeUtente = nuovoNomeUtente,
-            password = nuovaPassword
-        )
-        utenteCorrente = aggiornato
-        val index = utentiRegistrati.indexOfFirst { it.email == corrente.email }
-        if (index != -1) utentiRegistrati[index] = aggiornato
-        salvaSessione(aggiornato)
-        return null
-    }
-
-    // TODO: Rendere logout funzionante con il backend
-    fun logout() {
-        utenteCorrente = null
-        prefs.edit()
-            .remove("is_logged_in")
-            .remove("nome")
-            .remove("cognome")
-            .remove("dataDiNascita")
-            .remove("nomeUtente")
-            .remove("email")
-            .remove("password")
-            .remove("musei")
-            .remove("monumenti")
-            .remove("natura")
-            .remove("svago")
-            .remove("expTotali")
-            .remove("haCompletatoPrimoQuestionario")
-            .remove("haRifattoQuestionario")
-            .apply()
-    }
-    // TODO: Rendere salvaSessione funzionante con il backend
-    private fun salvaSessione(utente: Utente) {
-        prefs.edit()
-            .putBoolean("is_logged_in", true)
-            .putString("nome", utente.nome)
-            .putString("cognome", utente.cognome)
-            .putString("dataDiNascita", utente.dataDiNascita)
-            .putString("nomeUtente", utente.nomeUtente)
-            .putString("email", utente.email)
-            .putString("password", utente.password)
-            .putFloat("musei", utente.musei.toFloat())
-            .putFloat("monumenti", utente.monumenti.toFloat())
-            .putFloat("natura", utente.natura.toFloat())
-            .putFloat("svago", utente.svago.toFloat())
-            .putInt("expTotali", utente.expTotali)
-            .putBoolean("haCompletatoPrimoQuestionario", utente.haCompletatoPrimoQuestionario)
-            .putBoolean("haRifattoQuestionario", utente.haRifattoQuestionario)
-            .apply()
-    }
-
-    // TODO: Rendere ripristinaSessione funzionante con il backend
-    private fun ripristinaSessione() {
-        val isLoggedIn = prefs.getBoolean("is_logged_in", false)
-        if (isLoggedIn) {
-            val email = prefs.getString("email", null) ?: return
-            val utenteSalvato = Utente(
-                nome = prefs.getString("nome", "") ?: "",
-                cognome = prefs.getString("cognome", "") ?: "",
-                dataDiNascita = prefs.getString("dataDiNascita", "") ?: "",
-                nomeUtente = prefs.getString("nomeUtente", "") ?: "",
-                email = email,
-                password = prefs.getString("password", "") ?: "",
-                musei = prefs.getFloat("musei", 0.25f).toDouble(),
-                monumenti = prefs.getFloat("monumenti", 0.25f).toDouble(),
-                natura = prefs.getFloat("natura", 0.25f).toDouble(),
-                svago = prefs.getFloat("svago", 0.25f).toDouble(),
-                expTotali = prefs.getInt("expTotali", 2350),
-                haCompletatoPrimoQuestionario = prefs.getBoolean("haCompletatoPrimoQuestionario", true),
-                haRifattoQuestionario = prefs.getBoolean("haRifattoQuestionario", false)
-            )
-            utenteCorrente = utenteSalvato
-
-            if (utentiRegistrati.none { it.email.equals(email, ignoreCase = true) }) {
-                utentiRegistrati.add(utenteSalvato)
-            }
-        }
-    }
 }
