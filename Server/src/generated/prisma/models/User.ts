@@ -28,10 +28,20 @@ export type AggregateUser = {
 
 export type UserAvgAggregateOutputType = {
   UserId: number | null
+  musei: number | null
+  monumenti: number | null
+  natura: number | null
+  svago: number | null
+  expTotali: number | null
 }
 
 export type UserSumAggregateOutputType = {
   UserId: number | null
+  musei: number | null
+  monumenti: number | null
+  natura: number | null
+  svago: number | null
+  expTotali: number | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -41,6 +51,11 @@ export type UserMinAggregateOutputType = {
   Nome: string | null
   Cognome: string | null
   DataDiNascita: Date | null
+  musei: number | null
+  monumenti: number | null
+  natura: number | null
+  svago: number | null
+  expTotali: number | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -50,6 +65,11 @@ export type UserMaxAggregateOutputType = {
   Nome: string | null
   Cognome: string | null
   DataDiNascita: Date | null
+  musei: number | null
+  monumenti: number | null
+  natura: number | null
+  svago: number | null
+  expTotali: number | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -59,16 +79,31 @@ export type UserCountAggregateOutputType = {
   Nome: number
   Cognome: number
   DataDiNascita: number
+  musei: number
+  monumenti: number
+  natura: number
+  svago: number
+  expTotali: number
   _all: number
 }
 
 
 export type UserAvgAggregateInputType = {
   UserId?: true
+  musei?: true
+  monumenti?: true
+  natura?: true
+  svago?: true
+  expTotali?: true
 }
 
 export type UserSumAggregateInputType = {
   UserId?: true
+  musei?: true
+  monumenti?: true
+  natura?: true
+  svago?: true
+  expTotali?: true
 }
 
 export type UserMinAggregateInputType = {
@@ -78,6 +113,11 @@ export type UserMinAggregateInputType = {
   Nome?: true
   Cognome?: true
   DataDiNascita?: true
+  musei?: true
+  monumenti?: true
+  natura?: true
+  svago?: true
+  expTotali?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -87,6 +127,11 @@ export type UserMaxAggregateInputType = {
   Nome?: true
   Cognome?: true
   DataDiNascita?: true
+  musei?: true
+  monumenti?: true
+  natura?: true
+  svago?: true
+  expTotali?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -96,6 +141,11 @@ export type UserCountAggregateInputType = {
   Nome?: true
   Cognome?: true
   DataDiNascita?: true
+  musei?: true
+  monumenti?: true
+  natura?: true
+  svago?: true
+  expTotali?: true
   _all?: true
 }
 
@@ -192,6 +242,11 @@ export type UserGroupByOutputType = {
   Nome: string | null
   Cognome: string | null
   DataDiNascita: Date | null
+  musei: number
+  monumenti: number
+  natura: number
+  svago: number
+  expTotali: number
   _count: UserCountAggregateOutputType | null
   _avg: UserAvgAggregateOutputType | null
   _sum: UserSumAggregateOutputType | null
@@ -224,6 +279,11 @@ export type UserWhereInput = {
   Nome?: Prisma.StringNullableFilter<"User"> | string | null
   Cognome?: Prisma.StringNullableFilter<"User"> | string | null
   DataDiNascita?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  musei?: Prisma.FloatFilter<"User"> | number
+  monumenti?: Prisma.FloatFilter<"User"> | number
+  natura?: Prisma.FloatFilter<"User"> | number
+  svago?: Prisma.FloatFilter<"User"> | number
+  expTotali?: Prisma.FloatFilter<"User"> | number
 }
 
 export type UserOrderByWithRelationInput = {
@@ -233,6 +293,11 @@ export type UserOrderByWithRelationInput = {
   Nome?: Prisma.SortOrderInput | Prisma.SortOrder
   Cognome?: Prisma.SortOrderInput | Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrderInput | Prisma.SortOrder
+  musei?: Prisma.SortOrder
+  monumenti?: Prisma.SortOrder
+  natura?: Prisma.SortOrder
+  svago?: Prisma.SortOrder
+  expTotali?: Prisma.SortOrder
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -245,6 +310,11 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   Nome?: Prisma.StringNullableFilter<"User"> | string | null
   Cognome?: Prisma.StringNullableFilter<"User"> | string | null
   DataDiNascita?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  musei?: Prisma.FloatFilter<"User"> | number
+  monumenti?: Prisma.FloatFilter<"User"> | number
+  natura?: Prisma.FloatFilter<"User"> | number
+  svago?: Prisma.FloatFilter<"User"> | number
+  expTotali?: Prisma.FloatFilter<"User"> | number
 }, "UserId">
 
 export type UserOrderByWithAggregationInput = {
@@ -254,6 +324,11 @@ export type UserOrderByWithAggregationInput = {
   Nome?: Prisma.SortOrderInput | Prisma.SortOrder
   Cognome?: Prisma.SortOrderInput | Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrderInput | Prisma.SortOrder
+  musei?: Prisma.SortOrder
+  monumenti?: Prisma.SortOrder
+  natura?: Prisma.SortOrder
+  svago?: Prisma.SortOrder
+  expTotali?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
@@ -271,6 +346,11 @@ export type UserScalarWhereWithAggregatesInput = {
   Nome?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   Cognome?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   DataDiNascita?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  musei?: Prisma.FloatWithAggregatesFilter<"User"> | number
+  monumenti?: Prisma.FloatWithAggregatesFilter<"User"> | number
+  natura?: Prisma.FloatWithAggregatesFilter<"User"> | number
+  svago?: Prisma.FloatWithAggregatesFilter<"User"> | number
+  expTotali?: Prisma.FloatWithAggregatesFilter<"User"> | number
 }
 
 export type UserCreateInput = {
@@ -279,6 +359,11 @@ export type UserCreateInput = {
   Nome?: string | null
   Cognome?: string | null
   DataDiNascita?: Date | string | null
+  musei?: number
+  monumenti?: number
+  natura?: number
+  svago?: number
+  expTotali?: number
 }
 
 export type UserUncheckedCreateInput = {
@@ -288,6 +373,11 @@ export type UserUncheckedCreateInput = {
   Nome?: string | null
   Cognome?: string | null
   DataDiNascita?: Date | string | null
+  musei?: number
+  monumenti?: number
+  natura?: number
+  svago?: number
+  expTotali?: number
 }
 
 export type UserUpdateInput = {
@@ -296,6 +386,11 @@ export type UserUpdateInput = {
   Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  musei?: Prisma.FloatFieldUpdateOperationsInput | number
+  monumenti?: Prisma.FloatFieldUpdateOperationsInput | number
+  natura?: Prisma.FloatFieldUpdateOperationsInput | number
+  svago?: Prisma.FloatFieldUpdateOperationsInput | number
+  expTotali?: Prisma.FloatFieldUpdateOperationsInput | number
 }
 
 export type UserUncheckedUpdateInput = {
@@ -305,6 +400,11 @@ export type UserUncheckedUpdateInput = {
   Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  musei?: Prisma.FloatFieldUpdateOperationsInput | number
+  monumenti?: Prisma.FloatFieldUpdateOperationsInput | number
+  natura?: Prisma.FloatFieldUpdateOperationsInput | number
+  svago?: Prisma.FloatFieldUpdateOperationsInput | number
+  expTotali?: Prisma.FloatFieldUpdateOperationsInput | number
 }
 
 export type UserCreateManyInput = {
@@ -314,6 +414,11 @@ export type UserCreateManyInput = {
   Nome?: string | null
   Cognome?: string | null
   DataDiNascita?: Date | string | null
+  musei?: number
+  monumenti?: number
+  natura?: number
+  svago?: number
+  expTotali?: number
 }
 
 export type UserUpdateManyMutationInput = {
@@ -322,6 +427,11 @@ export type UserUpdateManyMutationInput = {
   Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  musei?: Prisma.FloatFieldUpdateOperationsInput | number
+  monumenti?: Prisma.FloatFieldUpdateOperationsInput | number
+  natura?: Prisma.FloatFieldUpdateOperationsInput | number
+  svago?: Prisma.FloatFieldUpdateOperationsInput | number
+  expTotali?: Prisma.FloatFieldUpdateOperationsInput | number
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -331,6 +441,11 @@ export type UserUncheckedUpdateManyInput = {
   Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  musei?: Prisma.FloatFieldUpdateOperationsInput | number
+  monumenti?: Prisma.FloatFieldUpdateOperationsInput | number
+  natura?: Prisma.FloatFieldUpdateOperationsInput | number
+  svago?: Prisma.FloatFieldUpdateOperationsInput | number
+  expTotali?: Prisma.FloatFieldUpdateOperationsInput | number
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -340,10 +455,20 @@ export type UserCountOrderByAggregateInput = {
   Nome?: Prisma.SortOrder
   Cognome?: Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrder
+  musei?: Prisma.SortOrder
+  monumenti?: Prisma.SortOrder
+  natura?: Prisma.SortOrder
+  svago?: Prisma.SortOrder
+  expTotali?: Prisma.SortOrder
 }
 
 export type UserAvgOrderByAggregateInput = {
   UserId?: Prisma.SortOrder
+  musei?: Prisma.SortOrder
+  monumenti?: Prisma.SortOrder
+  natura?: Prisma.SortOrder
+  svago?: Prisma.SortOrder
+  expTotali?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -353,6 +478,11 @@ export type UserMaxOrderByAggregateInput = {
   Nome?: Prisma.SortOrder
   Cognome?: Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrder
+  musei?: Prisma.SortOrder
+  monumenti?: Prisma.SortOrder
+  natura?: Prisma.SortOrder
+  svago?: Prisma.SortOrder
+  expTotali?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -362,10 +492,20 @@ export type UserMinOrderByAggregateInput = {
   Nome?: Prisma.SortOrder
   Cognome?: Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrder
+  musei?: Prisma.SortOrder
+  monumenti?: Prisma.SortOrder
+  natura?: Prisma.SortOrder
+  svago?: Prisma.SortOrder
+  expTotali?: Prisma.SortOrder
 }
 
 export type UserSumOrderByAggregateInput = {
   UserId?: Prisma.SortOrder
+  musei?: Prisma.SortOrder
+  monumenti?: Prisma.SortOrder
+  natura?: Prisma.SortOrder
+  svago?: Prisma.SortOrder
+  expTotali?: Prisma.SortOrder
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -378,6 +518,14 @@ export type NullableStringFieldUpdateOperationsInput = {
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
+}
+
+export type FloatFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type IntFieldUpdateOperationsInput = {
@@ -397,6 +545,11 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   Nome?: boolean
   Cognome?: boolean
   DataDiNascita?: boolean
+  musei?: boolean
+  monumenti?: boolean
+  natura?: boolean
+  svago?: boolean
+  expTotali?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -406,6 +559,11 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   Nome?: boolean
   Cognome?: boolean
   DataDiNascita?: boolean
+  musei?: boolean
+  monumenti?: boolean
+  natura?: boolean
+  svago?: boolean
+  expTotali?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -415,6 +573,11 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   Nome?: boolean
   Cognome?: boolean
   DataDiNascita?: boolean
+  musei?: boolean
+  monumenti?: boolean
+  natura?: boolean
+  svago?: boolean
+  expTotali?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectScalar = {
@@ -424,9 +587,14 @@ export type UserSelectScalar = {
   Nome?: boolean
   Cognome?: boolean
   DataDiNascita?: boolean
+  musei?: boolean
+  monumenti?: boolean
+  natura?: boolean
+  svago?: boolean
+  expTotali?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"UserId" | "Username" | "PasswordHash" | "Nome" | "Cognome" | "DataDiNascita", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"UserId" | "Username" | "PasswordHash" | "Nome" | "Cognome" | "DataDiNascita" | "musei" | "monumenti" | "natura" | "svago" | "expTotali", ExtArgs["result"]["user"]>
 
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
@@ -438,6 +606,11 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     Nome: string | null
     Cognome: string | null
     DataDiNascita: Date | null
+    musei: number
+    monumenti: number
+    natura: number
+    svago: number
+    expTotali: number
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -867,6 +1040,11 @@ export interface UserFieldRefs {
   readonly Nome: Prisma.FieldRef<"User", 'String'>
   readonly Cognome: Prisma.FieldRef<"User", 'String'>
   readonly DataDiNascita: Prisma.FieldRef<"User", 'DateTime'>
+  readonly musei: Prisma.FieldRef<"User", 'Float'>
+  readonly monumenti: Prisma.FieldRef<"User", 'Float'>
+  readonly natura: Prisma.FieldRef<"User", 'Float'>
+  readonly svago: Prisma.FieldRef<"User", 'Float'>
+  readonly expTotali: Prisma.FieldRef<"User", 'Float'>
 }
     
 
