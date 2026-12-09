@@ -20,10 +20,10 @@ import com.dr3emur.routy.screens.MainContainerScreen
 import com.dr3emur.routy.screens.questionario.QuestionarioScreen
 import com.dr3emur.routy.screens.auth.LoginScreen
 import com.dr3emur.routy.screens.auth.RegistrazioneScreen
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
+import com.dr3emur.routy.screens.EsplorazioneItinerarioScreen
+import com.dr3emur.routy.screens.RoutyErrorScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
