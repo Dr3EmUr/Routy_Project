@@ -1,5 +1,6 @@
 package com.dr3emur.routy.screens.auth
 
+import android.hardware.camera2.CaptureFailure
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,16 +29,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import com.dr3emur.routy.screens.IndicatoreSicurezzaPassword
 import com.dr3emur.routy.RoutyPasswordValidator
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.Utente
+import kotlinx.coroutines.launch
 
 @Composable
 fun RegistrazioneScreen(
     viewModel: RoutyViewModel,
     onRegistrationSuccess: () -> Unit,
+    onRegistrationFailure: () -> Unit,
     onNavigateBackToLogin: () -> Unit
 ) {
     var nome by remember { mutableStateOf("") }
@@ -178,6 +182,7 @@ fun RegistrazioneScreen(
                         }
                         else -> {
                             val nuovoUtente = Utente(
+                                userId = -1, // l'userId effettivo verrà restituito dal server
                                 nome = nome.trim(),
                                 cognome = cognome.trim(),
                                 dataDiNascita = dataDiNascita.trim(),
@@ -185,11 +190,14 @@ fun RegistrazioneScreen(
                                 email = email.trim(),
                                 password = password
                             )
-                            val erroreReg = viewModel.registraUtente(nuovoUtente)
-                            if (erroreReg != null) {
-                                errore = erroreReg
-                            } else {
-                                onRegistrationSuccess()
+                            viewModel.viewModelScope.launch {
+                                val erroreReg = viewModel.authLayer.registraUtente(nuovoUtente)
+                                if (erroreReg != null) {
+                                    errore = erroreReg
+                                    onRegistrationFailure()
+                                } else {
+                                    onRegistrationSuccess()
+                                }
                             }
                         }
                     }

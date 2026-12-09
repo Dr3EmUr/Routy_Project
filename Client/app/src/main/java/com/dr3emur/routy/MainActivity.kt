@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -19,6 +20,9 @@ import com.dr3emur.routy.screens.MainContainerScreen
 import com.dr3emur.routy.screens.questionario.QuestionarioScreen
 import com.dr3emur.routy.screens.auth.LoginScreen
 import com.dr3emur.routy.screens.auth.RegistrazioneScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +58,9 @@ fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
                         popUpTo("login") { inclusive = true }
                     }
                 },
+                onLoginFailure = {
+                  // TODO: PER VINCENZO: In caso di errore di Login mettere qui il metodo per mostrare all'utente un errore di login
+                },
                 onNavigateToRegister = {
                     navController.navigate("registrazione")
                 }
@@ -67,6 +74,9 @@ fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
                     navController.navigate("questionario") {
                         popUpTo("login") { inclusive = true }
                     }
+                },
+                onRegistrationFailure = {
+                    // Si potrebbe aggiungere qualcosa qui, non indispensabile dato che già un piccolo messaggio di errore viene mostrato
                 },
                 onNavigateBackToLogin = {
                     navController.popBackStack()
@@ -112,9 +122,11 @@ fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
                     navController.navigate("questionario")
                 },
                 onLogout = {
-                    routyViewModel.authLayer.logout()
-                    navController.navigate("login") {
-                        popUpTo(0) { inclusive = true }
+                    routyViewModel.viewModelScope.launch {
+                        routyViewModel.authLayer.logout()
+                        navController.navigate("login") {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 }
             )

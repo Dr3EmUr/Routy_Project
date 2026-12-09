@@ -70,8 +70,8 @@ enum class ArchetipoViaggiatore(
 
 data class Utente(
     val userId : Int,
-    val nome: String?,
-    val cognome: String?,
+    val nome: String,
+    val cognome: String,
     val dataDiNascita: String,
     val nomeUtente: String,
     val email: String,

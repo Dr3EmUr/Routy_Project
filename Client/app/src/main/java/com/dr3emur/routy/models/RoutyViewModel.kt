@@ -16,7 +16,6 @@ import com.dr3emur.routy.httpclient.RetrofitClient
 import com.dr3emur.routy.httpclient.TokenManager
 import kotlin.math.roundToInt
 
-// TODO: Refactor del viewmodel
 class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
@@ -164,6 +163,25 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
         val poiSalvati = prefs.getInt("numero_punti_interesse", 10)
         numeroPuntiInteresse = if (poiSalvati in listOf(5, 10, 15, 20)) poiSalvati else 10
+    }
+
+    fun salvaRisposteQuestionario(risposte: Map<Int, Int>) {
+        utenteCorrente?.let { utente ->
+            val attributiCalcolati = MotoreProfilazioneRouty.calcolaAttributiDaRisposte(risposte)
+            /* TODO: PER VINCENZO: Qui ho eliminato il tracciamento del fatto che il questionario fosse stato rifatto o meno,
+            *   ti consiglio di salvare questi dati a parte, la data class dell'utente deve il più possibile  rappresentare
+            *   ciò che ci sarà sull'effettivo database */
+
+
+            val aggiornato = utente.copy(
+                musei = attributiCalcolati.musei,
+                monumenti = attributiCalcolati.monumenti,
+                natura = attributiCalcolati.natura,
+                svago = attributiCalcolati.svago,
+            )
+            utenteCorrente = aggiornato
+            authLayer.salvaSessione(aggiornato)
+        }
     }
 
     // (non ideale tenerlo qui, ma funziona e non c'è tempo)

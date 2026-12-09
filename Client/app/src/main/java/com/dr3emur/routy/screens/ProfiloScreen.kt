@@ -695,13 +695,15 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                                 if (nomeFinale == utente.nomeUtente && passwordFinale == utente.password) {
                                     erroreDialogo = "Nessuna modifica rilevata rispetto ai dati attuali."
                                 } else {
+                                    // Per ora non supportiamo la modifica delle credenziali
+                                    /*
                                     val erroreSalvataggio = viewModel.aggiornaCredenziali(nomeFinale, passwordFinale)
                                     if (erroreSalvataggio == null) {
                                         mostraDialogoModifica = false
                                         messaggioSuccesso = "Credenziali aggiornate con successo!"
                                     } else {
                                         erroreDialogo = erroreSalvataggio
-                                    }
+                                    }*/
                                 }
                             }
                         }

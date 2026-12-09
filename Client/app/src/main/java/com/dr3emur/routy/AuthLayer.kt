@@ -78,28 +78,6 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             return "Spiacenti, c'è stato un errore"
         }
     }
-    /*
-    // TODO: Capire come sistemare salvaRisposteQuestionario
-    fun salvaRisposteQuestionario(risposte: Map<Int, Int>) {
-        utenteCorrente?.let { utente ->
-            val attributiCalcolati = MotoreProfilazioneRouty.calcolaAttributiDaRisposte(risposte)
-            val isRipetizione = utente.haRifattoQuestionario || utente.haCompletatoPrimoQuestionario
-
-            val aggiornato = utente.copy(
-                musei = attributiCalcolati.musei,
-                monumenti = attributiCalcolati.monumenti,
-                natura = attributiCalcolati.natura,
-                svago = attributiCalcolati.svago,
-                risposteQuestionario = risposte,
-                haCompletatoPrimoQuestionario = true,
-                haRifattoQuestionario = isRipetizione
-            )
-            utenteCorrente = aggiornato
-            val index = utentiRegistrati.indexOfFirst { it.email == utente.email }
-            if (index != -1) utentiRegistrati[index] = aggiornato
-            salvaSessione(aggiornato)
-        }
-    }*/
 
     // IMO abbastanza opzionale, da implementare se ce n'è bisogno
     /*
@@ -150,7 +128,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             .remove("haRifattoQuestionario")
             .apply()
     }
-    private fun salvaSessione(utente: Utente) {
+    fun salvaSessione(utente: Utente) {
         prefs.edit()
             .putInt("userId",utente.userId)
             .putBoolean("is_logged_in", true)
@@ -196,6 +174,8 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
 
         if (
             nomeUtente == null
+            || nome == null
+            || cognome == null
             || email == null
             || dataDiNascita == null)
             return null;

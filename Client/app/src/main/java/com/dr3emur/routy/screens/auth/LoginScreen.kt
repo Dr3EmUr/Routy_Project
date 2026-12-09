@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 fun LoginScreen(
     viewModel: RoutyViewModel,
     onLoginSuccess: () -> Unit,
-    // TODO: create onLoginSuccess()
+    onLoginFailure: () -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
     var identificativo by remember { mutableStateOf("") }
@@ -165,25 +165,21 @@ fun LoginScreen(
                 onClick = {
                     if (identificativo.isBlank() || password.isBlank()) {
                         messaggioErrore = "Inserisci credenziali valide"
-                        // TODO: Implementare effettivo login in LoginScreen
-                    } else if (viewModel.login(identificativo.trim(), password)) {
+                    } else {
                         loginScope.launch {
                             try {
-                                val token = viewModel.routyClient.loginCall(LoginRequest(identificativo,password,"emailDiTest@gmail.com"))
-                                viewModel.tokenManager.saveToken(token)
-                                onLoginSuccess()
+                                if (viewModel.authLayer.login(identificativo.trim(), password))
+                                    onLoginSuccess()
+                                else
+                                    onLoginFailure()
+
                             } catch (Ex : Exception)
                             {
                                 Log.w("LoginAttempt","There was an error in login")
                                 Log.w("LoginAttempt",Ex.message.toString())
-                                //TODO: Implement OnLoginFail()
+                                onLoginFailure()
                             }
-
                         }
-
-
-                    } else {
-                        messaggioErrore = "Credenziali errate (prova: mario@routy.app / Password123)"
                     }
                 },
                 modifier = Modifier
