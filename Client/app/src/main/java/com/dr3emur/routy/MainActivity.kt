@@ -23,6 +23,7 @@ import com.dr3emur.routy.screens.auth.RegistrazioneScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Box
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +32,38 @@ class MainActivity : ComponentActivity() {
             val routyViewModel: RoutyViewModel = viewModel()
             RoutyTheme(temaApp = routyViewModel.temaSelezionato) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    RoutyAppNavigation(routyViewModel = routyViewModel)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        val erroreCorrente = routyViewModel.erroreGlobale
+                        val esplorazioneCorrente = routyViewModel.esplorazioneAttiva
+
+                        when {
+                            erroreCorrente != null -> {
+                                RoutyErrorScreen(
+                                    errore = erroreCorrente,
+                                    onChiudi = { routyViewModel.chiudiErrore() }
+                                )
+                            }
+                            esplorazioneCorrente != null -> {
+                                EsplorazioneItinerarioScreen(
+                                    viaggio = esplorazioneCorrente,
+                                    onChiudiSchermata = {
+                                        routyViewModel.chiudiSchermataEsplorazione()
+                                    },
+                                    onAnnullaEsplorazione = {
+                                        routyViewModel.annullaEsplorazioneCorrente()
+                                    }
+                                )
+                            }
+                            else -> {
+                                RoutyAppNavigation(routyViewModel = routyViewModel)
+                            }
+                        }
+
+                        // Overlay di caricamento sopra a tutto
+                        routyViewModel.statoCaricamento?.let { stato ->
+                            RoutyLoadingOverlay(stato = stato)
+                        }
+                    }
                 }
             }
         }

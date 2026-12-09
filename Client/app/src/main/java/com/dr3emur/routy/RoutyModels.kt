@@ -1,7 +1,13 @@
-package com.dr3emur.routy.models
+package com.dr3emur.routy
 
 import com.dr3emur.routy.MotoreProfilazioneRouty
 import com.google.maps.android.compose.MapType
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeoutException
 
 // Valore sentinella per indicare l'assenza di limiti di distanza
 const val RAGGIO_ILLIMITATO = -1f
@@ -102,6 +108,18 @@ enum class CategoriaViaggio {
     LISTA_DESIDERI
 }
 
+data class PuntoInteresse(
+    val id: String,
+    val ordine: Int,
+    val nome: String,
+    val categoria: String, // Es. "Monumenti", "Musei", "Natura", "Svago"
+    val descrizione: String,
+    val indirizzo: String,
+    val latitudine: Double,
+    val longitudine: Double,
+    val durataStimataMinuti: Int? = 45
+)
+
 data class Viaggio(
     val id: Int,
     val destinazione: String,
@@ -111,5 +129,86 @@ data class Viaggio(
     val tappePreviste: Int,
     val placeId: String? = null,
     val latitudine: Double? = null,
-    val longitudine: Double? = null
+    val longitudine: Double? = null,
+    val puntiInteresse: List<PuntoInteresse> = emptyList()
+)
+
+// ============================================================================
+// SISTEMA CENTRALIZZATO GESTIONE ERRORI (SERVER & CLIENT)
+// ============================================================================
+
+enum class TipoErroreRouty {
+    CONNESSIONE_ASSENTE,
+    SERVER_NON_DISPONIBILE,
+    TIMEOUT_RALLENTAMENTO,
+    ERRORE_GENERICO
+}
+
+data class ErroreApp(
+    val tipo: TipoErroreRouty,
+    val titolo: String,
+    val messaggio: String,
+    val dettaglioTecnico: String? = null,
+    val onRiprova: (() -> Unit)? = null,
+    val onAzioneSecondaria: (() -> Unit)? = null,
+    val testoAzioneSecondaria: String = "Torna indietro"
+) {
+    companion object {
+        fun daEccezione(
+            throwable: Throwable,
+            messaggioUtente: String? = null,
+            onRiprova: (() -> Unit)? = null
+        ): ErroreApp {
+            return when (throwable) {
+                is UnknownHostException, is ConnectException -> ErroreApp(
+                    tipo = TipoErroreRouty.CONNESSIONE_ASSENTE,
+                    titolo = "Connessione assente",
+                    messaggio = messaggioUtente
+                        ?: "Sembra che tu sia offline o che la rete sia instabile. Controlla la connessione e riprova.",
+                    dettaglioTecnico = "${throwable::class.simpleName}: ${throwable.localizedMessage ?: "Host non raggiungibile"}",
+                    onRiprova = onRiprova
+                )
+
+                is SocketTimeoutException, is TimeoutException -> ErroreApp(
+                    tipo = TipoErroreRouty.TIMEOUT_RALLENTAMENTO,
+                    titolo = "Risposta troppo lenta",
+                    messaggio = messaggioUtente
+                        ?: "Il server o l'operazione stanno impiegando più tempo del previsto. Riprova tra qualche istante.",
+                    dettaglioTecnico = "${throwable::class.simpleName}: ${throwable.localizedMessage ?: "Tempo limite scaduto"}",
+                    onRiprova = onRiprova
+                )
+
+                else -> ErroreApp(
+                    tipo = TipoErroreRouty.ERRORE_GENERICO,
+                    titolo = "Qualcosa è andato storto",
+                    messaggio = messaggioUtente
+                        ?: "Si è verificato un imprevisto durante l'operazione. Puoi riprovare subito o tornare indietro.",
+                    dettaglioTecnico = "${throwable::class.simpleName}: ${throwable.localizedMessage ?: "Errore sconosciuto"}",
+                    onRiprova = onRiprova
+                )
+            }
+        }
+
+        fun erroreServer(
+            codiceHttp: Int? = null,
+            messaggioUtente: String = "Il server di Routy sta avendo qualche difficoltà temporanea. Riprova tra poco.",
+            dettaglio: String? = null,
+            onRiprova: (() -> Unit)? = null
+        ): ErroreApp {
+            val infoCodice = codiceHttp?.let { "HTTP $it" }
+            val dettaglioCompleto = listOfNotNull(infoCodice, dettaglio).joinToString(" • ").ifBlank { null }
+            return ErroreApp(
+                tipo = TipoErroreRouty.SERVER_NON_DISPONIBILE,
+                titolo = "Server temporaneamente non disponibile",
+                messaggio = messaggioUtente,
+                dettaglioTecnico = dettaglioCompleto,
+                onRiprova = onRiprova
+            )
+        }
+    }
+}
+
+data class StatoCaricamento(
+    val messaggio: String = "Caricamento in corso...",
+    val sottotitolo: String? = null
 )
