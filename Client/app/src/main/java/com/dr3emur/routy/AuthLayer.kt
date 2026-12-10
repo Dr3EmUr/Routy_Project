@@ -5,7 +5,6 @@ import android.util.Log
 import com.dr3emur.routy.httpclient.ApiInterface
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import com.dr3emur.routy.httpclient.ApiModels.RegisterRequest
-import com.dr3emur.routy.httpclient.RetrofitClient
 import com.dr3emur.routy.httpclient.TokenManager
 import com.dr3emur.routy.models.Utente
 import retrofit2.HttpException
@@ -135,7 +134,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             .putString("nome", utente.nome)
             .putString("cognome", utente.cognome)
             .putString("dataDiNascita", utente.dataDiNascita)
-            .putString("nomeUtente", utente.nomeUtente)
+            .putString("nomeUtente", utente.username)
             .putString("email", utente.email)
             .putString("password", utente.password)
             .putFloat("musei", utente.musei.toFloat())
@@ -185,7 +184,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             nome = nome,
             cognome = cognome,
             dataDiNascita = dataDiNascita,
-            nomeUtente = nomeUtente,
+            username = nomeUtente,
             email = email,
             password = password,
             musei = musei.toDouble(),

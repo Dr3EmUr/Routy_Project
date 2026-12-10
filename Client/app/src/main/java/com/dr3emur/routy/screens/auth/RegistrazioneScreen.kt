@@ -1,6 +1,5 @@
 package com.dr3emur.routy.screens.auth
 
-import android.hardware.camera2.CaptureFailure
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -186,7 +185,7 @@ fun RegistrazioneScreen(
                                 nome = nome.trim(),
                                 cognome = cognome.trim(),
                                 dataDiNascita = dataDiNascita.trim(),
-                                nomeUtente = nomeUtente.trim(),
+                                username = nomeUtente.trim(),
                                 email = email.trim(),
                                 password = password
                             )

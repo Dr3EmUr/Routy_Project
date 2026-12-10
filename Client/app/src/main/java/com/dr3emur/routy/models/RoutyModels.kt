@@ -73,7 +73,7 @@ data class Utente(
     val nome: String,
     val cognome: String,
     val dataDiNascita: String,
-    val nomeUtente: String,
+    val username: String,
     val email: String,
     val password: String?,
     // Attributi di profilazione viaggiatore (partono uguali, la loro somma è sempre 1.0)

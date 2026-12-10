@@ -158,7 +158,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                             color = Color.White
                         )
                         Text(
-                            text = "@${utente.nomeUtente}",
+                            text = "@${utente.username}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = RoutyVerdeMenta
                         )
@@ -617,7 +617,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                         value = nuovoNomeUtente,
                         onValueChange = { nuovoNomeUtente = it; erroreDialogo = null },
                         label = { Text("Nuovo nome utente") },
-                        placeholder = { Text(utente.nomeUtente) },
+                        placeholder = { Text(utente.username) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -689,10 +689,10 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                                 erroreDialogo = "Le password non coincidono."
                             }
                             else -> {
-                                val nomeFinale = nomeInserito.ifEmpty { utente.nomeUtente }
+                                val nomeFinale = nomeInserito.ifEmpty { utente.username }
                                 val passwordFinale = if (vuoleCambiarePassword) nuovaPassword else utente.password
 
-                                if (nomeFinale == utente.nomeUtente && passwordFinale == utente.password) {
+                                if (nomeFinale == utente.username && passwordFinale == utente.password) {
                                     erroreDialogo = "Nessuna modifica rilevata rispetto ai dati attuali."
                                 } else {
                                     // Per ora non supportiamo la modifica delle credenziali
