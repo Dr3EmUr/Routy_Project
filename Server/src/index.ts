@@ -2,7 +2,8 @@ import express from "express"
 import jwt from "jsonwebtoken"
 import { getJWTSecret, getServerPort } from "./env.ts";
 import { AuthUserPayload } from "./interfaces/authUserPayload.ts";
-
+import bcrypt from "bcrypt"
+import { prisma } from "./db.ts";
 const app = express()
 const port = getServerPort();
 
@@ -22,21 +23,37 @@ app.get("/", (req,res) => {
         return res.send("No auth was found!")
 })
 
-app.post("/login", (req,res) =>
+app.post("/login", async (req,res) =>
 {
     const reqBody : LoginRequest = req.body 
     // Incompleto
-    /*
+
+    const user = await prisma.user.findFirst({
+        where : {
+            OR : [
+                {Username : reqBody.identificativo},
+                {Email : reqBody.identificativo}
+            ],
+             
+        }
+    })
+
+    if (user == null)
+        return res.status(404)
+    
     const jwtSecret = getJWTSecret();
     const userPayload : AuthUserPayload = {
-        username: username,
-        userId: "1234", // lo si troverebbe nel db
-        email: email
+        username: user.Username,
+        userId: user.UserId,
+        email: user.Email
     }
 
     const token = jwt.sign(userPayload,jwtSecret)
+    return res.json(token)
+})
 
-    return res.json(token)*/
+app.post("/register", async (req,res) => {
+    //const reqBody : RegisterRequest = req.body
 })
 
 app.listen(port, (err) => {

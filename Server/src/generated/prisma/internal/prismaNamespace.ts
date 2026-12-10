@@ -534,6 +534,7 @@ export const UserScalarFieldEnum = {
   UserId: 'UserId',
   Username: 'Username',
   PasswordHash: 'PasswordHash',
+  Email: 'Email',
   Nome: 'Nome',
   Cognome: 'Cognome',
   DataDiNascita: 'DataDiNascita',

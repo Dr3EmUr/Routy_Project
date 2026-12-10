@@ -11,6 +11,7 @@ model User {
   UserId        Int       @id @default(autoincrement())
   Username      String
   PasswordHash  String
+  Email         String
   Nome          String?
   Cognome       String?
   DataDiNascita DateTime? @db.Date

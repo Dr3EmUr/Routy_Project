@@ -48,6 +48,7 @@ export type UserMinAggregateOutputType = {
   UserId: number | null
   Username: string | null
   PasswordHash: string | null
+  Email: string | null
   Nome: string | null
   Cognome: string | null
   DataDiNascita: Date | null
@@ -62,6 +63,7 @@ export type UserMaxAggregateOutputType = {
   UserId: number | null
   Username: string | null
   PasswordHash: string | null
+  Email: string | null
   Nome: string | null
   Cognome: string | null
   DataDiNascita: Date | null
@@ -76,6 +78,7 @@ export type UserCountAggregateOutputType = {
   UserId: number
   Username: number
   PasswordHash: number
+  Email: number
   Nome: number
   Cognome: number
   DataDiNascita: number
@@ -110,6 +113,7 @@ export type UserMinAggregateInputType = {
   UserId?: true
   Username?: true
   PasswordHash?: true
+  Email?: true
   Nome?: true
   Cognome?: true
   DataDiNascita?: true
@@ -124,6 +128,7 @@ export type UserMaxAggregateInputType = {
   UserId?: true
   Username?: true
   PasswordHash?: true
+  Email?: true
   Nome?: true
   Cognome?: true
   DataDiNascita?: true
@@ -138,6 +143,7 @@ export type UserCountAggregateInputType = {
   UserId?: true
   Username?: true
   PasswordHash?: true
+  Email?: true
   Nome?: true
   Cognome?: true
   DataDiNascita?: true
@@ -239,6 +245,7 @@ export type UserGroupByOutputType = {
   UserId: number
   Username: string
   PasswordHash: string
+  Email: string
   Nome: string | null
   Cognome: string | null
   DataDiNascita: Date | null
@@ -276,6 +283,7 @@ export type UserWhereInput = {
   UserId?: Prisma.IntFilter<"User"> | number
   Username?: Prisma.StringFilter<"User"> | string
   PasswordHash?: Prisma.StringFilter<"User"> | string
+  Email?: Prisma.StringFilter<"User"> | string
   Nome?: Prisma.StringNullableFilter<"User"> | string | null
   Cognome?: Prisma.StringNullableFilter<"User"> | string | null
   DataDiNascita?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -290,6 +298,7 @@ export type UserOrderByWithRelationInput = {
   UserId?: Prisma.SortOrder
   Username?: Prisma.SortOrder
   PasswordHash?: Prisma.SortOrder
+  Email?: Prisma.SortOrder
   Nome?: Prisma.SortOrderInput | Prisma.SortOrder
   Cognome?: Prisma.SortOrderInput | Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -307,6 +316,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   Username?: Prisma.StringFilter<"User"> | string
   PasswordHash?: Prisma.StringFilter<"User"> | string
+  Email?: Prisma.StringFilter<"User"> | string
   Nome?: Prisma.StringNullableFilter<"User"> | string | null
   Cognome?: Prisma.StringNullableFilter<"User"> | string | null
   DataDiNascita?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -321,6 +331,7 @@ export type UserOrderByWithAggregationInput = {
   UserId?: Prisma.SortOrder
   Username?: Prisma.SortOrder
   PasswordHash?: Prisma.SortOrder
+  Email?: Prisma.SortOrder
   Nome?: Prisma.SortOrderInput | Prisma.SortOrder
   Cognome?: Prisma.SortOrderInput | Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -343,6 +354,7 @@ export type UserScalarWhereWithAggregatesInput = {
   UserId?: Prisma.IntWithAggregatesFilter<"User"> | number
   Username?: Prisma.StringWithAggregatesFilter<"User"> | string
   PasswordHash?: Prisma.StringWithAggregatesFilter<"User"> | string
+  Email?: Prisma.StringWithAggregatesFilter<"User"> | string
   Nome?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   Cognome?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   DataDiNascita?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
@@ -356,6 +368,7 @@ export type UserScalarWhereWithAggregatesInput = {
 export type UserCreateInput = {
   Username: string
   PasswordHash: string
+  Email: string
   Nome?: string | null
   Cognome?: string | null
   DataDiNascita?: Date | string | null
@@ -370,6 +383,7 @@ export type UserUncheckedCreateInput = {
   UserId?: number
   Username: string
   PasswordHash: string
+  Email: string
   Nome?: string | null
   Cognome?: string | null
   DataDiNascita?: Date | string | null
@@ -383,6 +397,7 @@ export type UserUncheckedCreateInput = {
 export type UserUpdateInput = {
   Username?: Prisma.StringFieldUpdateOperationsInput | string
   PasswordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  Email?: Prisma.StringFieldUpdateOperationsInput | string
   Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -397,6 +412,7 @@ export type UserUncheckedUpdateInput = {
   UserId?: Prisma.IntFieldUpdateOperationsInput | number
   Username?: Prisma.StringFieldUpdateOperationsInput | string
   PasswordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  Email?: Prisma.StringFieldUpdateOperationsInput | string
   Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -411,6 +427,7 @@ export type UserCreateManyInput = {
   UserId?: number
   Username: string
   PasswordHash: string
+  Email: string
   Nome?: string | null
   Cognome?: string | null
   DataDiNascita?: Date | string | null
@@ -424,6 +441,7 @@ export type UserCreateManyInput = {
 export type UserUpdateManyMutationInput = {
   Username?: Prisma.StringFieldUpdateOperationsInput | string
   PasswordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  Email?: Prisma.StringFieldUpdateOperationsInput | string
   Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -438,6 +456,7 @@ export type UserUncheckedUpdateManyInput = {
   UserId?: Prisma.IntFieldUpdateOperationsInput | number
   Username?: Prisma.StringFieldUpdateOperationsInput | string
   PasswordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  Email?: Prisma.StringFieldUpdateOperationsInput | string
   Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -452,6 +471,7 @@ export type UserCountOrderByAggregateInput = {
   UserId?: Prisma.SortOrder
   Username?: Prisma.SortOrder
   PasswordHash?: Prisma.SortOrder
+  Email?: Prisma.SortOrder
   Nome?: Prisma.SortOrder
   Cognome?: Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrder
@@ -475,6 +495,7 @@ export type UserMaxOrderByAggregateInput = {
   UserId?: Prisma.SortOrder
   Username?: Prisma.SortOrder
   PasswordHash?: Prisma.SortOrder
+  Email?: Prisma.SortOrder
   Nome?: Prisma.SortOrder
   Cognome?: Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrder
@@ -489,6 +510,7 @@ export type UserMinOrderByAggregateInput = {
   UserId?: Prisma.SortOrder
   Username?: Prisma.SortOrder
   PasswordHash?: Prisma.SortOrder
+  Email?: Prisma.SortOrder
   Nome?: Prisma.SortOrder
   Cognome?: Prisma.SortOrder
   DataDiNascita?: Prisma.SortOrder
@@ -542,6 +564,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   UserId?: boolean
   Username?: boolean
   PasswordHash?: boolean
+  Email?: boolean
   Nome?: boolean
   Cognome?: boolean
   DataDiNascita?: boolean
@@ -556,6 +579,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   UserId?: boolean
   Username?: boolean
   PasswordHash?: boolean
+  Email?: boolean
   Nome?: boolean
   Cognome?: boolean
   DataDiNascita?: boolean
@@ -570,6 +594,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   UserId?: boolean
   Username?: boolean
   PasswordHash?: boolean
+  Email?: boolean
   Nome?: boolean
   Cognome?: boolean
   DataDiNascita?: boolean
@@ -584,6 +609,7 @@ export type UserSelectScalar = {
   UserId?: boolean
   Username?: boolean
   PasswordHash?: boolean
+  Email?: boolean
   Nome?: boolean
   Cognome?: boolean
   DataDiNascita?: boolean
@@ -594,7 +620,7 @@ export type UserSelectScalar = {
   expTotali?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"UserId" | "Username" | "PasswordHash" | "Nome" | "Cognome" | "DataDiNascita" | "musei" | "monumenti" | "natura" | "svago" | "expTotali", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"UserId" | "Username" | "PasswordHash" | "Email" | "Nome" | "Cognome" | "DataDiNascita" | "musei" | "monumenti" | "natura" | "svago" | "expTotali", ExtArgs["result"]["user"]>
 
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
@@ -603,6 +629,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     UserId: number
     Username: string
     PasswordHash: string
+    Email: string
     Nome: string | null
     Cognome: string | null
     DataDiNascita: Date | null
@@ -1037,6 +1064,7 @@ export interface UserFieldRefs {
   readonly UserId: Prisma.FieldRef<"User", 'Int'>
   readonly Username: Prisma.FieldRef<"User", 'String'>
   readonly PasswordHash: Prisma.FieldRef<"User", 'String'>
+  readonly Email: Prisma.FieldRef<"User", 'String'>
   readonly Nome: Prisma.FieldRef<"User", 'String'>
   readonly Cognome: Prisma.FieldRef<"User", 'String'>
   readonly DataDiNascita: Prisma.FieldRef<"User", 'DateTime'>
