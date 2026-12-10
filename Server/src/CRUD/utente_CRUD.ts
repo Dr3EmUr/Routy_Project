@@ -1,0 +1,36 @@
+// Server/src/CRUD/utente_CRUD.ts
+import { prisma } from '../db';
+import { Prisma } from '../generated/prisma/client'; // oppure '../generated/client'
+// CREATE
+export async function createUtente(data: Prisma.UserCreateInput) {
+  return await prisma.user.create({
+    data,
+  });
+}
+
+// READ (singolo per ID)
+export async function getUtenteById(UserId: number) { // usa string se l'id è UUID
+  return await prisma.user.findUnique({
+    where: { UserId},
+  });
+}
+
+// READ (lista completa)
+export async function getAllUtenti() {
+  return await prisma.user.findMany();
+}
+
+// UPDATE
+export async function updateUtente(UserId: number, data: Prisma.User   UpdateInput) {
+  return await prisma.user.update({
+    where: { UserId},
+    data,
+  });
+}
+
+// DELETE
+export async function deleteUtente(UserId: number) {
+  return await prisma.user.delete({
+    where: { UserId },
+  });
+}
