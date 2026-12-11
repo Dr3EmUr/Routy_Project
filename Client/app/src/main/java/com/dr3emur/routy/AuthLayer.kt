@@ -53,8 +53,17 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
         )
         try
         {
-            val response = routyClient.registerCall(RegisterRequest(utenteInizializzato))
+            val registerRequestPayload = RegisterRequest(
+                username = utenteInizializzato.username,
+                password = utenteInizializzato.password,
+                email = utenteInizializzato.email,
+                dataDiNascita = utenteInizializzato.dataDiNascita,
+                nome = utenteInizializzato.nome,
+                cognome = utenteInizializzato.cognome
+            )
+            val response = routyClient.registerCall(registerRequestPayload)
             salvaSessione(response.utente)
+            tokenManager.saveToken(response.token)
             return null
         }
         catch (Ex : HttpException)
@@ -134,7 +143,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             .putString("nome", utente.nome)
             .putString("cognome", utente.cognome)
             .putString("dataDiNascita", utente.dataDiNascita)
-            .putString("nomeUtente", utente.nomeUtente)
+            .putString("nomeUtente", utente.username)
             .putString("email", utente.email)
             .putString("password", utente.password)
             .putFloat("musei", utente.musei.toFloat())
@@ -184,7 +193,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             nome = nome,
             cognome = cognome,
             dataDiNascita = dataDiNascita,
-            nomeUtente = nomeUtente,
+            username = nomeUtente,
             email = email,
             password = password,
             musei = musei.toDouble(),
