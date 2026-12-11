@@ -1,12 +1,21 @@
+import 'dotenv/config';
 import { prisma } from '../src/db.js';
 import { createUtente, getAllUtenti } from '../src/CRUD/utente_CRUD.js';
 
 async function main() {
   // 1. Scrittura su PostgreSQL tramite il layer CRUD
   const nuovoUtente = await createUtente({
-    email: 'test@routy.it',
-    // aggiungi qui gli altri campi obbligatori del model User (es. username, password, ecc.)
+    Username: "Giovanni123",
+    PasswordHash: "Cenzino2026",
+    Nome: "Giovanni",
+    Cognome: "Mignogna",
+    musei: 0.4,
+    monumenti: 0.1,
+    natura: 0.2,
+    svago: 0.15,
+    expTotali: 0
   });
+
   console.log('Record appena creato:', nuovoUtente);
 
   // 2. Lettura da PostgreSQL per conferma
