@@ -14,3 +14,21 @@ export type UtenteClient = {
  svago: number;
  expTotali: number;
 }
+
+export function getUtenteClientFromUtente(utente : User)
+{
+    return {
+        userId : utente.UserId,
+        username: utente.Username,
+        email: utente.Email,
+        password : null,
+        nome: utente.Nome,
+        cognome: utente.Cognome,
+        dataDiNascita: utente.DataDiNascita,
+        musei: utente.musei,
+        monumenti: utente.monumenti,
+        natura: utente.natura,
+        svago: utente.svago,
+        expTotali: utente.expTotali
+    }
+}

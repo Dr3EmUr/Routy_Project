@@ -3,5 +3,12 @@ import { UtenteClient } from "./utenteClient"
 
 export type RegisterRequest =
 {
-    utente : UtenteClient
+    userId: number;
+    username: string;
+    email : string
+    password: string | null;
+    nome: string | null;
+    cognome: string | null;
+    dataDiNascita: Date | null;
+    
 }

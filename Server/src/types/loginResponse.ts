@@ -1,6 +1,6 @@
 import  { User } from "../generated/prisma/client.ts"
 import { UtenteClient } from "./utenteClient.ts"
-type LoginResponse = {
+export type LoginResponse = {
     token: string,
     utente : UtenteClient
 }
