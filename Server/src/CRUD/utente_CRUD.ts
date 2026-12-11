@@ -21,7 +21,7 @@ export async function getAllUtenti() {
 }
 
 // UPDATE
-export async function updateUtente(UserId: number, data: Prisma.User   UpdateInput) {
+export async function updateUtente(UserId: number, data: Prisma.UserUpdateInput) {
   return await prisma.user.update({
     where: { UserId},
     data,
