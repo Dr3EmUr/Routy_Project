@@ -6,11 +6,13 @@ import com.dr3emur.routy.httpclient.ApiInterface
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import com.dr3emur.routy.httpclient.ApiModels.RegisterRequest
 import com.dr3emur.routy.httpclient.TokenManager
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.Utente
 import retrofit2.HttpException
 
-class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: TokenManager)
+class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: TokenManager, viewmodel: RoutyViewModel)
 {
+    val viewmodel= viewmodel
     val tokenManager = tokenManager
     val routyClient = routyClient
     private val prefs = context.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
@@ -22,6 +24,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             val risposta = routyClient.loginCall(loginRequest)
             tokenManager.saveToken(risposta.token)
             salvaSessione(risposta.utente)
+            viewmodel.utenteCorrente=getUtenteCorrente()
             return true
         }
         catch (Ex : Exception)

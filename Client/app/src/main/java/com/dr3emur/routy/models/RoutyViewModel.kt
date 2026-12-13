@@ -21,7 +21,6 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
 
     var utenteCorrente by mutableStateOf<Utente?>(null)
-        private set
 
     var temaSelezionato by mutableStateOf(TemaApp.SISTEMA)
         private set
@@ -291,7 +290,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     // ---------------------------- API LAYER --------------------------------
     val tokenManager = TokenManager(application)
     val routyClient = RetrofitClient.create(tokenManager)
-    val authLayer = AuthLayer(application,routyClient,tokenManager)
+    val authLayer = AuthLayer(application,routyClient,tokenManager,this)
     // -------------------------- FINE API LAYER ------------------------------
 
 
