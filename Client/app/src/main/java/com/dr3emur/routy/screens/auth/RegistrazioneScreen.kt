@@ -1,5 +1,7 @@
 package com.dr3emur.routy.screens.auth
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,12 +12,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,13 +40,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
-import com.dr3emur.routy.screens.IndicatoreSicurezzaPassword
 import com.dr3emur.routy.RoutyPasswordValidator
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.Utente
+import com.dr3emur.routy.screens.IndicatoreSicurezzaPassword
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistrazioneScreen(
     viewModel: RoutyViewModel,
@@ -46,16 +62,60 @@ fun RegistrazioneScreen(
     var nome by remember { mutableStateOf("") }
     var cognome by remember { mutableStateOf("") }
     var dataDiNascita by remember { mutableStateOf("") }
+    var mostraCalendario by remember { mutableStateOf(false) }
     var nomeUtente by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confermaPassword by remember { mutableStateOf("") }
     var errore by remember { mutableStateOf<String?>(null) }
 
+    // Impedisce di selezionare date future rispetto a oggi
+    val datePickerState = rememberDatePickerState(
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                return utcTimeMillis <= System.currentTimeMillis()
+            }
+        }
+    )
+
     val campoColori = OutlinedTextFieldDefaults.colors(
         unfocusedContainerColor = Color.White.copy(alpha = 0.88f),
         focusedContainerColor = Color.White
     )
+
+    if (mostraCalendario) {
+        DatePickerDialog(
+            onDismissRequest = { mostraCalendario = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            dataDiNascita = formattaDataDaMillis(millis)
+                            errore = null
+                        }
+                        mostraCalendario = false
+                    }
+                ) {
+                    Text("Conferma", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostraCalendario = false }) {
+                    Text("Annulla")
+                }
+            }
+        ) {
+            DatePicker(
+                state = datePickerState,
+                title = {
+                    Text(
+                        text = "Data di nascita",
+                        modifier = Modifier.padding(start = 24.dp, top = 16.dp)
+                    )
+                }
+            )
+        }
+    }
 
     RoutyWavyBackground {
         Column(
@@ -101,16 +161,33 @@ fun RegistrazioneScreen(
             )
             Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedTextField(
-                value = dataDiNascita,
-                onValueChange = { dataDiNascita = it; errore = null },
-                label = { Text("Data di nascita (GG/MM/AAAA)") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = campoColori,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
+            // Campo Data di nascita: apre il calendario al tocco senza aprire la tastiera
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = dataDiNascita,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Data di nascita") },
+                    placeholder = { Text("Seleziona dal calendario") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = campoColori,
+                    trailingIcon = {
+                        IconButton(onClick = { mostraCalendario = true }) {
+                            Icon(
+                                imageVector = Icons.Default.DateRange,
+                                contentDescription = "Seleziona data di nascita"
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable { mostraCalendario = true }
+                )
+            }
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
@@ -168,7 +245,6 @@ fun RegistrazioneScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
-                // TODO: Implementare effettiva registrazione in RegistrazioneScreen
                 onClick = {
                     val errorePassword = RoutyPasswordValidator.valida(password)
                     when {
@@ -176,15 +252,18 @@ fun RegistrazioneScreen(
                                 nomeUtente.isBlank() || email.isBlank() || password.isBlank() -> {
                             errore = "Compila tutti i campi obbligatori."
                         }
+                        errorePassword != null -> {
+                            errore = errorePassword
+                        }
                         password != confermaPassword -> {
                             errore = "Le password non coincidono."
                         }
                         else -> {
                             val nuovoUtente = Utente(
-                                userId = -1, // l'userId effettivo verrà restituito dal server
+                                userId = -1,
                                 nome = nome.trim(),
                                 cognome = cognome.trim(),
-                                dataDiNascita = dataDiNascita.trim(),
+                                dataDiNascita = dataDiNascita,
                                 username = nomeUtente.trim(),
                                 email = email.trim(),
                                 password = password
@@ -195,6 +274,7 @@ fun RegistrazioneScreen(
                                     errore = erroreReg
                                     onRegistrationFailure()
                                 } else {
+                                    viewModel.sincronizzaUtenteCorrente()
                                     onRegistrationSuccess()
                                 }
                             }
@@ -214,4 +294,12 @@ fun RegistrazioneScreen(
             }
         }
     }
+}
+
+private fun formattaDataDaMillis(millis: Long): String {
+    // Usa UTC perché DatePicker restituisce la mezzanotte UTC della data selezionata
+    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.ITALY).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+    return formatter.format(Date(millis))
 }

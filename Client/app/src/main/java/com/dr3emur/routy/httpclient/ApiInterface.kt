@@ -8,6 +8,7 @@ import com.dr3emur.routy.models.Utente
 import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 
 interface ApiInterface {
@@ -23,3 +24,10 @@ interface ApiInterface {
     @GET("/")
     suspend fun getUtente() : Utente
 }
+/* TODO MARCO : CODICE PER INVIARE FOTO A SERVER E FAR CONVALIDARE P.O.I.
+@Multipart
+@POST("/itinerari/convalida-tappa")
+suspend fun convalidaTappaConFoto(
+    @Part foto: MultipartBody.Part,
+    @Part("poiId") poiId: RequestBody
+): ConvalidaTappaResponse*/

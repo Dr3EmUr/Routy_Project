@@ -73,13 +73,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.IconButton
 import com.dr3emur.routy.models.PuntoInteresse
 import com.dr3emur.routy.models.Viaggio
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EsplorazioneItinerarioScreen(
     viaggio: Viaggio,
     onChiudiSchermata: () -> Unit,
-    onAnnullaEsplorazione: () -> Unit
+    onAnnullaEsplorazione: () -> Unit,
+    onApriFotocameraPoi: (PuntoInteresse) -> Unit
 ) {
     val punti = viaggio.puntiInteresse
     var poiSelezionato by remember(viaggio.id) {
@@ -339,7 +342,11 @@ fun EsplorazioneItinerarioScreen(
                             PuntoInteresseBadgeItem(
                                 poi = poi,
                                 isSelezionato = poiSelezionato?.id == poi.id,
-                                onClick = { poiSelezionato = poi }
+                                onClick = { poiSelezionato = poi },
+                                onScattaFotoClick = {
+                                    poiSelezionato = poi
+                                    onApriFotocameraPoi(poi)
+                                }
                             )
                         }
                     }
@@ -353,7 +360,8 @@ fun EsplorazioneItinerarioScreen(
 private fun PuntoInteresseBadgeItem(
     poi: PuntoInteresse,
     isSelezionato: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onScattaFotoClick: () -> Unit
 ) {
     val (iconaCategoria, coloreCategoria) = remember(poi.categoria) {
         stileCategoriaPoi(poi.categoria)
@@ -367,7 +375,7 @@ private fun PuntoInteresseBadgeItem(
     val bordoBadge = if (isSelezionato) {
         BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
     } else {
-        BorderStroke(1.dp, _root_ide_package_.com.dr3emur.routy.RoutyVerdeBosco.copy(alpha = 0.28f))
+        BorderStroke(1.dp, com.dr3emur.routy.RoutyVerdeBosco.copy(alpha = 0.28f))
     }
 
     Surface(
@@ -420,7 +428,6 @@ private fun PuntoInteresseBadgeItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Pillola categoria
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = coloreCategoria.copy(alpha = 0.14f)
@@ -446,7 +453,6 @@ private fun PuntoInteresseBadgeItem(
                         }
                     }
 
-                    // Pillola durata
                     if (poi.durataStimataMinuti != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -484,19 +490,42 @@ private fun PuntoInteresseBadgeItem(
                 }
             }
 
-            // Indicatore stato selezione sulla mappa
-            if (isSelezionato) {
+            // Pulsante fotocamera (o spunta verde se già convalidato) a destra del badge
+            if (poi.convalidato) {
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primary
+                    shape = CircleShape,
+                    color = Color(0xFF2D6A4F)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = "Visualizzato su mappa",
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = "Tappa convalidata",
                         tint = Color.White,
                         modifier = Modifier
-                            .padding(6.dp)
-                            .size(16.dp)
+                            .padding(8.dp)
+                            .size(20.dp)
+                    )
+                }
+            } else {
+                Surface(
+                    onClick = onScattaFotoClick,
+                    shape = CircleShape,
+                    color = if (isSelezionato) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = "Fotografa per convalidare tappa",
+                        tint = if (isSelezionato) Color.White else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .size(20.dp)
                     )
                 }
             }
