@@ -1,7 +1,9 @@
 import 'dotenv/config';
 import { prisma } from '../src/db.js';
 import { createUtente, getAllUtenti } from '../src/CRUD/utente_CRUD.js';
-
+//--------------------------------------------------------------------------------------------
+// QUESTO FILE permette di aggiungere un utente nel database e fa vedere quelli già esistenti
+//--------------------------------------------------------------------------------------------
 async function main() {
   // 1. Scrittura su PostgreSQL tramite il layer CRUD
   const nuovoUtente = await createUtente({

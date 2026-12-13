@@ -34,3 +34,21 @@ export async function deleteUtente(UserId: number) {
     where: { UserId },
   });
 }
+
+//Ottieni l'utente attrevrso l'Username
+export async function getUtenteByUsername(Username : string) {
+  return await prisma.user.findFirst({
+    where: { Username },
+  });
+}
+
+export async function getUtentiByMinExp (minExp : number) {
+  return await prisma.user.findMany({
+    where : {
+      expTotali : {gte : minExp},
+    },
+    orderBy: {
+      expTotali: 'desc',
+    },
+  });
+}
