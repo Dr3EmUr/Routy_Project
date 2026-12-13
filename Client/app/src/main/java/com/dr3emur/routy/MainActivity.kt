@@ -1,5 +1,6 @@
 package com.dr3emur.routy
 
+import com.dr3emur.routy.screens.FotocameraConvalidaScreen
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import com.dr3emur.routy.screens.EsplorazioneItinerarioScreen
 import com.dr3emur.routy.screens.RoutyErrorScreen
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,12 +37,41 @@ class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.fillMaxSize()) {
                         val erroreCorrente = routyViewModel.erroreGlobale
                         val esplorazioneCorrente = routyViewModel.esplorazioneAttiva
+                        val poiFotocamera = routyViewModel.poiInAcquisizioneFoto
 
                         when {
                             erroreCorrente != null -> {
                                 RoutyErrorScreen(
                                     errore = erroreCorrente,
                                     onChiudi = { routyViewModel.chiudiErrore() }
+                                )
+                            }
+                            poiFotocamera != null -> {
+                                FotocameraConvalidaScreen(
+                                    poi = poiFotocamera,
+                                    onAnnulla = { routyViewModel.chiudiFotocameraPoi() },
+                                    onConfermaFoto = { fileFoto ->
+                                        routyViewModel.chiudiFotocameraPoi()
+                                        routyViewModel.viewModelScope.launch {
+                                            try {
+                                                routyViewModel.eseguiConCaricamento(
+                                                    messaggio = "Analisi foto in corso...",
+                                                    sottotitolo = "Convalida di \"${poiFotocamera.nome}\" per assegnare i punti EXP."
+                                                ) {
+                                                    // Qui in futuro invierai `fileFoto` al backend per l'analisi
+                                                    delay(1800L)
+                                                }
+                                                routyViewModel.segnaPoiComeConvalidato(poiFotocamera.id)
+                                            } catch (e: Exception) {
+                                                routyViewModel.mostraErroreDaEccezione(
+                                                    throwable = e,
+                                                    messaggioUtente = "Impossibile convalidare la foto della tappa."
+                                                )
+                                            } finally {
+                                                fileFoto.delete()
+                                            }
+                                        }
+                                    }
                                 )
                             }
                             esplorazioneCorrente != null -> {
@@ -51,6 +82,9 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onAnnullaEsplorazione = {
                                         routyViewModel.annullaEsplorazioneCorrente()
+                                    },
+                                    onApriFotocameraPoi = { poi ->
+                                        routyViewModel.apriFotocameraPerPoi(poi)
                                     }
                                 )
                             }
@@ -155,7 +189,7 @@ fun RoutyAppNavigation(routyViewModel: RoutyViewModel = viewModel()) {
                 },
                 onLogout = {
                     routyViewModel.viewModelScope.launch {
-                        routyViewModel.authLayer.logout()
+                        routyViewModel.eseguiLogout()
                         navController.navigate("login") {
                             popUpTo(0) { inclusive = true }
                         }

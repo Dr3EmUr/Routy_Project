@@ -72,6 +72,12 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.google.maps.android:maps-compose:6.4.1")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
+    val cameraxVersion = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
+    implementation("com.google.guava:guava:33.3.1-android")
 
     // Maps SDK for Android
     implementation("com.google.android.gms:play-services-maps:20.1.0")

@@ -115,7 +115,8 @@ data class PuntoInteresse(
     val indirizzo: String,
     val latitudine: Double,
     val longitudine: Double,
-    val durataStimataMinuti: Int? = 45
+    val durataStimataMinuti: Int? = 45,
+    val convalidato: Boolean = false
 )
 
 data class Viaggio(

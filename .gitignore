@@ -78,7 +78,7 @@ google-services.json
 .cxx
 local.properties
 secrets.properties
-/src/generated/prisma
+./Server/src/generated/**/*
 generated/**/*
 
 .vscode

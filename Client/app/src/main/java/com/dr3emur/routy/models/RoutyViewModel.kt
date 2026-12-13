@@ -18,6 +18,10 @@ import kotlin.math.roundToInt
 
 class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
+    val tokenManager = TokenManager(application)
+    val routyClient = RetrofitClient.create(tokenManager)
+    val authLayer = AuthLayer(application,routyClient,tokenManager,)
+
     private val prefs = application.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
 
     var utenteCorrente by mutableStateOf<Utente?>(null)
@@ -49,6 +53,16 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         ripristinaPreferenzeApp()
+        utenteCorrente = authLayer.getUtenteCorrente()
+    }
+
+    fun sincronizzaUtenteCorrente() {
+        utenteCorrente = authLayer.getUtenteCorrente()
+    }
+
+    suspend fun eseguiLogout() {
+        authLayer.logout()
+        utenteCorrente = null
     }
 
     val listaViaggi = mutableStateListOf(
@@ -285,13 +299,28 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
             nascondiCaricamento()
         }
     }
+    var poiInAcquisizioneFoto by mutableStateOf<PuntoInteresse?>(null)
+        private set
 
-    // (non ideale tenerlo qui, ma funziona e non c'è tempo)
-    // ---------------------------- API LAYER --------------------------------
-    val tokenManager = TokenManager(application)
-    val routyClient = RetrofitClient.create(tokenManager)
-    val authLayer = AuthLayer(application,routyClient,tokenManager,this)
-    // -------------------------- FINE API LAYER ------------------------------
+    fun apriFotocameraPerPoi(poi: PuntoInteresse) {
+        poiInAcquisizioneFoto = poi
+    }
 
+    fun chiudiFotocameraPoi() {
+        poiInAcquisizioneFoto = null
+    }
 
+    fun segnaPoiComeConvalidato(poiId: String) {
+        val viaggioAttivo = esplorazioneAttiva ?: return
+        val puntiAggiornati = viaggioAttivo.puntiInteresse.map { poi ->
+            if (poi.id == poiId) poi.copy(convalidato = true) else poi
+        }
+        val viaggioAggiornato = viaggioAttivo.copy(puntiInteresse = puntiAggiornati)
+        esplorazioneAttiva = viaggioAggiornato
+
+        val index = listaViaggi.indexOfFirst { it.id == viaggioAttivo.id }
+        if (index != -1) {
+            listaViaggi[index] = viaggioAggiornato
+        }
+    }
 }

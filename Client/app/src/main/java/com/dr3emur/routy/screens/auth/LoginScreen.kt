@@ -168,15 +168,17 @@ fun LoginScreen(
                     } else {
                         loginScope.launch {
                             try {
-                                if (viewModel.authLayer.login(identificativo.trim(), password))
+                                if (viewModel.authLayer.login(identificativo.trim(), password)) {
+                                    viewModel.sincronizzaUtenteCorrente()
                                     onLoginSuccess()
-                                else
+                                } else {
+                                    messaggioErrore = "Credenziali non valide o errore di accesso."
                                     onLoginFailure()
-
-                            } catch (Ex : Exception)
-                            {
-                                Log.w("LoginAttempt","There was an error in login")
-                                Log.w("LoginAttempt",Ex.message.toString())
+                                }
+                            } catch (Ex: Exception) {
+                                Log.w("LoginAttempt", "There was an error in login")
+                                Log.w("LoginAttempt", Ex.message.toString())
+                                messaggioErrore = "Impossibile contattare il server."
                                 onLoginFailure()
                             }
                         }
