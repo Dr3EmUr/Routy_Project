@@ -1,7 +1,11 @@
 package com.dr3emur.routy.httpclient.ApiModels
 
-import com.dr3emur.routy.models.Utente
-
 data class RegisterRequest(
-    val utente: Utente
+
+    val username: String,
+    val email: String,
+    val password: String?,
+    val nome: String,
+    val cognome: String,
+    val dataDiNascita: String
 )

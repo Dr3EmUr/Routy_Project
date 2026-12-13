@@ -11,12 +11,13 @@ model User {
   UserId        Int       @id @default(autoincrement())
   Username      String
   PasswordHash  String
+  Email         String
   Nome          String?
   Cognome       String?
   DataDiNascita DateTime? @db.Date
-  musei         Float     @default(0)
-  monumenti     Float     @default(0)
-  natura        Float     @default(0)
-  svago         Float     @default(0)
+  musei         Float     @default(0.25)
+  monumenti     Float     @default(0.25)
+  natura        Float     @default(0.25)
+  svago         Float     @default(0.25)
   expTotali     Float     @default(0)
 }

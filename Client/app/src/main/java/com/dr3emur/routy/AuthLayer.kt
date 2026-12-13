@@ -6,11 +6,13 @@ import com.dr3emur.routy.httpclient.ApiInterface
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import com.dr3emur.routy.httpclient.ApiModels.RegisterRequest
 import com.dr3emur.routy.httpclient.TokenManager
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.Utente
 import retrofit2.HttpException
 
-class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: TokenManager)
+class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: TokenManager, viewmodel: RoutyViewModel)
 {
+    val viewmodel= viewmodel
     val tokenManager = tokenManager
     val routyClient = routyClient
     private val prefs = context.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
@@ -22,6 +24,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             val risposta = routyClient.loginCall(loginRequest)
             tokenManager.saveToken(risposta.token)
             salvaSessione(risposta.utente)
+            viewmodel.utenteCorrente=getUtenteCorrente()
             return true
         }
         catch (Ex : Exception)
@@ -53,8 +56,17 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
         )
         try
         {
-            val response = routyClient.registerCall(RegisterRequest(utenteInizializzato))
+            val registerRequestPayload = RegisterRequest(
+                username = utenteInizializzato.username,
+                password = utenteInizializzato.password,
+                email = utenteInizializzato.email,
+                dataDiNascita = utenteInizializzato.dataDiNascita,
+                nome = utenteInizializzato.nome,
+                cognome = utenteInizializzato.cognome
+            )
+            val response = routyClient.registerCall(registerRequestPayload)
             salvaSessione(response.utente)
+            tokenManager.saveToken(response.token)
             return null
         }
         catch (Ex : HttpException)
@@ -134,7 +146,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             .putString("nome", utente.nome)
             .putString("cognome", utente.cognome)
             .putString("dataDiNascita", utente.dataDiNascita)
-            .putString("nomeUtente", utente.nomeUtente)
+            .putString("nomeUtente", utente.username)
             .putString("email", utente.email)
             .putString("password", utente.password)
             .putFloat("musei", utente.musei.toFloat())
@@ -184,7 +196,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             nome = nome,
             cognome = cognome,
             dataDiNascita = dataDiNascita,
-            nomeUtente = nomeUtente,
+            username = nomeUtente,
             email = email,
             password = password,
             musei = musei.toDouble(),
