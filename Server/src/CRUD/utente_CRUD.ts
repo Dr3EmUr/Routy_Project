@@ -18,7 +18,7 @@ export async function getUtenteById(UserId: number) { // usa string se l'id è U
 // READ (lista completa)
 export async function getAllUtenti() {
   return await prisma.user.findMany();
-}
+} 
 
 // UPDATE
 export async function updateUtente(UserId: number, data: Prisma.UserUpdateInput) {
