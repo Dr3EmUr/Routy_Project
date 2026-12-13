@@ -67,6 +67,7 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             val response = routyClient.registerCall(registerRequestPayload)
             salvaSessione(response.utente)
             tokenManager.saveToken(response.token)
+            viewmodel.utenteCorrente=getUtenteCorrente()
             return null
         }
         catch (Ex : HttpException)
@@ -138,6 +139,8 @@ class AuthLayer(context : Context, routyClient : ApiInterface, tokenManager: Tok
             .remove("haCompletatoPrimoQuestionario")
             .remove("haRifattoQuestionario")
             .apply()
+
+        viewmodel.utenteCorrente=null;
     }
     fun salvaSessione(utente: Utente) {
         prefs.edit()
