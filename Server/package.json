@@ -22,7 +22,6 @@
     "@prisma/orm-postgres": "8.0.0-rc.28",
     "@prisma/orm-target-postgres": "8.0.0-rc.28",
     "@prisma/orm-toolchain": "8.0.0-rc.28",
-    "@types/bcrypt": "^6.0.0",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.20.0",
     "bcrypt": "^6.0.0",
@@ -34,6 +33,7 @@
     "typescript": "^7.0.2"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "prisma": "7"

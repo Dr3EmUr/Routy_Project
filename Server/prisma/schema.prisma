@@ -8,16 +8,88 @@ datasource db {
 }
 
 model User {
-  UserId        Int       @id @default(autoincrement())
+  UserId        Int          @id @default(autoincrement())
   Username      String
   PasswordHash  String
   Email         String
   Nome          String?
   Cognome       String?
-  DataDiNascita DateTime? @db.Date
-  musei         Float     @default(0.25)
-  monumenti     Float     @default(0.25)
-  natura        Float     @default(0.25)
-  svago         Float     @default(0.25)
-  expTotali     Float     @default(0)
+  DataDiNascita DateTime?    @db.Date
+  musei         Float        @default(0.25)
+  monumenti     Float        @default(0.25)
+  natura        Float        @default(0.25)
+  svago         Float        @default(0.25)
+  expTotali     Float        @default(0)
+  viaggi        Viaggio[]
+  userBadges    User_Badge[]
+}
+
+
+model Viaggio {
+  ViaggioId    Int           @id @default(autoincrement())
+  Destinazione String
+  Paese        String
+  UserId       Int
+  Longitudine  Float
+  Latitudine   Float
+  StatoViaggio StatoViaggio
+
+  user         User          @relation(fields: [UserId], references: [UserId])
+  poiViaggi    POI_Viaggio[]
+}
+
+enum StatoViaggio {
+  InCorso
+  Sospeso
+  Completato
+  ListaDesideri
+}
+
+enum Categoria {
+  Musei
+  Svago
+  Cultura
+  Natura
+}
+
+model PuntoDiInteresse {
+  PoiId       String        @id
+  Nome        String
+  Descrizione String
+  Longitudine Float
+  Latitudine  Float
+  ExpBase     Float
+  Indirizzo   String
+  Categoria   Categoria
+
+  poiViaggi   POI_Viaggio[]
+}
+
+model POI_Viaggio {
+  POI_ViaggioId    Int              @id @default(autoincrement())
+  PoiId            String
+  ViaggioId        Int
+  Validato         Boolean          @default(false)
+
+  puntoDiInteresse PuntoDiInteresse @relation(fields: [PoiId], references: [PoiId])
+  viaggio          Viaggio          @relation(fields: [ViaggioId], references: [ViaggioId])
+}
+
+model Badge {
+  BadgeId     Int          @id @default(autoincrement())
+  Nome        String
+  Descrizione String
+
+  userBadges  User_Badge[]
+}
+
+model User_Badge {
+  UniqueID      Int   @id @default(autoincrement())
+  UserId        Int
+  BadgeId       Int
+  Completamento Int   @default(0)
+  NumStep       Int
+
+  user          User  @relation(fields: [UserId], references: [UserId])
+  badge         Badge @relation(fields: [BadgeId], references: [BadgeId])
 }
