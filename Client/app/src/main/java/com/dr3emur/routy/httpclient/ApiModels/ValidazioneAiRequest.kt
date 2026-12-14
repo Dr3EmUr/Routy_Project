@@ -7,5 +7,5 @@ import retrofit2.http.Multipart
 data class ValidazioneAiRequest(
     val longitudine : Double, // longitudine utente
     val latitudine : Double, // latitudine utente
-    val poiId : Int // id del punto di interesse selezionato
+    val poiId : String // id del punto di interesse selezionato
 )

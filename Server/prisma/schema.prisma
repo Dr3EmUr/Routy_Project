@@ -20,4 +20,37 @@ model User {
   natura        Float     @default(0.25)
   svago         Float     @default(0.25)
   expTotali     Float     @default(0)
+  Viaggio       Viaggio[]
+}
+
+model Poi {
+  PoiId       String        @id
+  Nome        String
+  Descrizione String?
+  Longitudine Float
+  Latitudine  Float
+  ExpBase     Decimal?      @db.Decimal
+  Indirizzo   String?
+  Poi_Viaggio Poi_Viaggio[]
+}
+
+model Viaggio {
+  ViaggioId    Int           @id @default(autoincrement())
+  Destinazione String
+  Paese        String
+  UserId       Int
+  Longitudine  Float
+  Latitudine   Float?
+  Poi_Viaggio  Poi_Viaggio[]
+  User         User          @relation(fields: [UserId], references: [UserId], onDelete: Cascade, map: "Viaggio_User")
+}
+
+model Poi_Viaggio {
+  PoiId     String
+  ViaggioId Int
+  Validato  Boolean @default(false)
+  Poi       Poi     @relation(fields: [PoiId], references: [PoiId], onDelete: Cascade)
+  Viaggio   Viaggio @relation(fields: [ViaggioId], references: [ViaggioId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([PoiId, ViaggioId])
 }

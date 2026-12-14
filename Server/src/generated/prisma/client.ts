@@ -46,3 +46,18 @@ export { Prisma }
  * 
  */
 export type User = Prisma.UserModel
+/**
+ * Model Poi
+ * 
+ */
+export type Poi = Prisma.PoiModel
+/**
+ * Model Viaggio
+ * 
+ */
+export type Viaggio = Prisma.ViaggioModel
+/**
+ * Model Poi_Viaggio
+ * 
+ */
+export type Poi_Viaggio = Prisma.Poi_ViaggioModel

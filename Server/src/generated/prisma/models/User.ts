@@ -292,6 +292,7 @@ export type UserWhereInput = {
   natura?: Prisma.FloatFilter<"User"> | number
   svago?: Prisma.FloatFilter<"User"> | number
   expTotali?: Prisma.FloatFilter<"User"> | number
+  Viaggio?: Prisma.ViaggioListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -307,6 +308,7 @@ export type UserOrderByWithRelationInput = {
   natura?: Prisma.SortOrder
   svago?: Prisma.SortOrder
   expTotali?: Prisma.SortOrder
+  Viaggio?: Prisma.ViaggioOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -325,6 +327,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   natura?: Prisma.FloatFilter<"User"> | number
   svago?: Prisma.FloatFilter<"User"> | number
   expTotali?: Prisma.FloatFilter<"User"> | number
+  Viaggio?: Prisma.ViaggioListRelationFilter
 }, "UserId">
 
 export type UserOrderByWithAggregationInput = {
@@ -377,6 +380,7 @@ export type UserCreateInput = {
   natura?: number
   svago?: number
   expTotali?: number
+  Viaggio?: Prisma.ViaggioCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -392,6 +396,7 @@ export type UserUncheckedCreateInput = {
   natura?: number
   svago?: number
   expTotali?: number
+  Viaggio?: Prisma.ViaggioUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -406,6 +411,7 @@ export type UserUpdateInput = {
   natura?: Prisma.FloatFieldUpdateOperationsInput | number
   svago?: Prisma.FloatFieldUpdateOperationsInput | number
   expTotali?: Prisma.FloatFieldUpdateOperationsInput | number
+  Viaggio?: Prisma.ViaggioUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -421,6 +427,7 @@ export type UserUncheckedUpdateInput = {
   natura?: Prisma.FloatFieldUpdateOperationsInput | number
   svago?: Prisma.FloatFieldUpdateOperationsInput | number
   expTotali?: Prisma.FloatFieldUpdateOperationsInput | number
+  Viaggio?: Prisma.ViaggioUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -530,6 +537,11 @@ export type UserSumOrderByAggregateInput = {
   expTotali?: Prisma.SortOrder
 }
 
+export type UserScalarRelationFilter = {
+  is?: Prisma.UserWhereInput
+  isNot?: Prisma.UserWhereInput
+}
+
 export type StringFieldUpdateOperationsInput = {
   set?: string
 }
@@ -558,6 +570,123 @@ export type IntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type UserCreateNestedOneWithoutViaggioInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutViaggioInput, Prisma.UserUncheckedCreateWithoutViaggioInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutViaggioInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutViaggioNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutViaggioInput, Prisma.UserUncheckedCreateWithoutViaggioInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutViaggioInput
+  upsert?: Prisma.UserUpsertWithoutViaggioInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutViaggioInput, Prisma.UserUpdateWithoutViaggioInput>, Prisma.UserUncheckedUpdateWithoutViaggioInput>
+}
+
+export type UserCreateWithoutViaggioInput = {
+  Username: string
+  PasswordHash: string
+  Email: string
+  Nome?: string | null
+  Cognome?: string | null
+  DataDiNascita?: Date | string | null
+  musei?: number
+  monumenti?: number
+  natura?: number
+  svago?: number
+  expTotali?: number
+}
+
+export type UserUncheckedCreateWithoutViaggioInput = {
+  UserId?: number
+  Username: string
+  PasswordHash: string
+  Email: string
+  Nome?: string | null
+  Cognome?: string | null
+  DataDiNascita?: Date | string | null
+  musei?: number
+  monumenti?: number
+  natura?: number
+  svago?: number
+  expTotali?: number
+}
+
+export type UserCreateOrConnectWithoutViaggioInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutViaggioInput, Prisma.UserUncheckedCreateWithoutViaggioInput>
+}
+
+export type UserUpsertWithoutViaggioInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutViaggioInput, Prisma.UserUncheckedUpdateWithoutViaggioInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutViaggioInput, Prisma.UserUncheckedCreateWithoutViaggioInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutViaggioInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutViaggioInput, Prisma.UserUncheckedUpdateWithoutViaggioInput>
+}
+
+export type UserUpdateWithoutViaggioInput = {
+  Username?: Prisma.StringFieldUpdateOperationsInput | string
+  PasswordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  Email?: Prisma.StringFieldUpdateOperationsInput | string
+  Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  musei?: Prisma.FloatFieldUpdateOperationsInput | number
+  monumenti?: Prisma.FloatFieldUpdateOperationsInput | number
+  natura?: Prisma.FloatFieldUpdateOperationsInput | number
+  svago?: Prisma.FloatFieldUpdateOperationsInput | number
+  expTotali?: Prisma.FloatFieldUpdateOperationsInput | number
+}
+
+export type UserUncheckedUpdateWithoutViaggioInput = {
+  UserId?: Prisma.IntFieldUpdateOperationsInput | number
+  Username?: Prisma.StringFieldUpdateOperationsInput | string
+  PasswordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  Email?: Prisma.StringFieldUpdateOperationsInput | string
+  Nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  Cognome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  DataDiNascita?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  musei?: Prisma.FloatFieldUpdateOperationsInput | number
+  monumenti?: Prisma.FloatFieldUpdateOperationsInput | number
+  natura?: Prisma.FloatFieldUpdateOperationsInput | number
+  svago?: Prisma.FloatFieldUpdateOperationsInput | number
+  expTotali?: Prisma.FloatFieldUpdateOperationsInput | number
+}
+
+
+/**
+ * Count Type UserCountOutputType
+ */
+
+export type UserCountOutputType = {
+  Viaggio: number
+}
+
+export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  Viaggio?: boolean | UserCountOutputTypeCountViaggioArgs
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserCountOutputType
+   */
+  select?: Prisma.UserCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountViaggioArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ViaggioWhereInput
+}
 
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -573,6 +702,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   natura?: boolean
   svago?: boolean
   expTotali?: boolean
+  Viaggio?: boolean | Prisma.User$ViaggioArgs<ExtArgs>
+  _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -621,10 +752,18 @@ export type UserSelectScalar = {
 }
 
 export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"UserId" | "Username" | "PasswordHash" | "Email" | "Nome" | "Cognome" | "DataDiNascita" | "musei" | "monumenti" | "natura" | "svago" | "expTotali", ExtArgs["result"]["user"]>
+export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  Viaggio?: boolean | Prisma.User$ViaggioArgs<ExtArgs>
+  _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
+}
+export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type UserIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
-  objects: {}
+  objects: {
+    Viaggio: Prisma.$ViaggioPayload<ExtArgs>[]
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     UserId: number
     Username: string
@@ -1032,6 +1171,7 @@ readonly fields: UserFieldRefs;
  */
 export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  Viaggio<T extends Prisma.User$ViaggioArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ViaggioArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ViaggioPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1090,6 +1230,10 @@ export type UserFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.Internal
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  /**
    * Filter, which User to fetch.
    */
   where: Prisma.UserWhereUniqueInput
@@ -1108,6 +1252,10 @@ export type UserFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  /**
    * Filter, which User to fetch.
    */
   where: Prisma.UserWhereUniqueInput
@@ -1125,6 +1273,10 @@ export type UserFindFirstArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Omit specific fields from the User
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
   /**
    * Filter, which User to fetch.
    */
@@ -1174,6 +1326,10 @@ export type UserFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions.In
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  /**
    * Filter, which User to fetch.
    */
   where?: Prisma.UserWhereInput
@@ -1221,6 +1377,10 @@ export type UserFindManyArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
    * Omit specific fields from the User
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
   /**
    * Filter, which Users to fetch.
    */
@@ -1270,6 +1430,10 @@ export type UserCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  /**
    * The data needed to create a User.
    */
   data: Prisma.XOR<Prisma.UserCreateInput, Prisma.UserUncheckedCreateInput>
@@ -1317,6 +1481,10 @@ export type UserUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
    * Omit specific fields from the User
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
   /**
    * The data needed to update a User.
    */
@@ -1384,6 +1552,10 @@ export type UserUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  /**
    * The filter to search for the User to update in case it exists.
    */
   where: Prisma.UserWhereUniqueInput
@@ -1410,6 +1582,10 @@ export type UserDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  /**
    * Filter which User to delete.
    */
   where: Prisma.UserWhereUniqueInput
@@ -1430,6 +1606,30 @@ export type UserDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
 }
 
 /**
+ * User.Viaggio
+ */
+export type User$ViaggioArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Viaggio
+   */
+  select?: Prisma.ViaggioSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Viaggio
+   */
+  omit?: Prisma.ViaggioOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ViaggioInclude<ExtArgs> | null
+  where?: Prisma.ViaggioWhereInput
+  orderBy?: Prisma.ViaggioOrderByWithRelationInput | Prisma.ViaggioOrderByWithRelationInput[]
+  cursor?: Prisma.ViaggioWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ViaggioScalarFieldEnum | Prisma.ViaggioScalarFieldEnum[]
+}
+
+/**
  * User without action
  */
 export type UserDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1441,4 +1641,8 @@ export type UserDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    * Omit specific fields from the User
    */
   omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
 }

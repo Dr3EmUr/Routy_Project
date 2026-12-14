@@ -9,4 +9,7 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User.ts'
+export type * from './models/Poi.ts'
+export type * from './models/Viaggio.ts'
+export type * from './models/Poi_Viaggio.ts'
 export type * from './commonInputTypes.ts'

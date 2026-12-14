@@ -10,7 +10,7 @@ import { AuthUserPayload } from "./interfaces/authUserPayload";
  * @param next il prossimo middleware
  * @returns una risposta http in caso negativo, nulla in caso positivo
  */
-function authenticateToken(
+export function authenticateToken(
 
     req: express.Request, res: express.Response, next: express.NextFunction) {
   const JWT_SECRET = getJWTSecret()

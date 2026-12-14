@@ -51,7 +51,10 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
-  User: 'User'
+  User: 'User',
+  Poi: 'Poi',
+  Viaggio: 'Viaggio',
+  Poi_Viaggio: 'Poi_Viaggio'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -86,6 +89,40 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const PoiScalarFieldEnum = {
+  PoiId: 'PoiId',
+  Nome: 'Nome',
+  Descrizione: 'Descrizione',
+  Longitudine: 'Longitudine',
+  Latitudine: 'Latitudine',
+  ExpBase: 'ExpBase',
+  Indirizzo: 'Indirizzo'
+} as const
+
+export type PoiScalarFieldEnum = (typeof PoiScalarFieldEnum)[keyof typeof PoiScalarFieldEnum]
+
+
+export const ViaggioScalarFieldEnum = {
+  ViaggioId: 'ViaggioId',
+  Destinazione: 'Destinazione',
+  Paese: 'Paese',
+  UserId: 'UserId',
+  Longitudine: 'Longitudine',
+  Latitudine: 'Latitudine'
+} as const
+
+export type ViaggioScalarFieldEnum = (typeof ViaggioScalarFieldEnum)[keyof typeof ViaggioScalarFieldEnum]
+
+
+export const Poi_ViaggioScalarFieldEnum = {
+  PoiId: 'PoiId',
+  ViaggioId: 'ViaggioId',
+  Validato: 'Validato'
+} as const
+
+export type Poi_ViaggioScalarFieldEnum = (typeof Poi_ViaggioScalarFieldEnum)[keyof typeof Poi_ViaggioScalarFieldEnum]
 
 
 export const SortOrder = {
