@@ -4,12 +4,17 @@ import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import com.dr3emur.routy.httpclient.ApiModels.LoginResponse
 import com.dr3emur.routy.httpclient.ApiModels.RegisterRequest
 import com.dr3emur.routy.httpclient.ApiModels.RegisterResponse
+import com.dr3emur.routy.httpclient.ApiModels.ValidazioneAiRequest
+import com.dr3emur.routy.httpclient.ApiModels.ValidazioneAiResponse
 import com.dr3emur.routy.models.Utente
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 
 interface ApiInterface {
     @GET("/")
@@ -21,13 +26,14 @@ interface ApiInterface {
     @POST("/auth/register")
     suspend fun registerCall(@Body registerRequest: RegisterRequest) : RegisterResponse
 
+    //TODO: cambia URL appena verrà implementato dall'API
     @GET("/")
     suspend fun getUtente() : Utente
+
+    @Multipart
+    @POST("/itinerari/convalidaPOI")
+    suspend fun convalidaTappaConFoto(
+        @Part foto: MultipartBody.Part,
+        @Part("meta") meta: RequestBody
+    ): ValidazioneAiResponse
 }
-/* TODO MARCO : CODICE PER INVIARE FOTO A SERVER E FAR CONVALIDARE P.O.I.
-@Multipart
-@POST("/itinerari/convalida-tappa")
-suspend fun convalidaTappaConFoto(
-    @Part foto: MultipartBody.Part,
-    @Part("poiId") poiId: RequestBody
-): ConvalidaTappaResponse*/

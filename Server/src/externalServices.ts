@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import fs from "fs"
-import { getMapsApiKey, getGeminiApiKey } from "./env";
+import { getMapsApiKey, getGeminiApiKey } from "./env.ts";
 
 /**
  * 
@@ -15,7 +15,7 @@ export async function sendGeminiImage(text : string, imgPath : string)
     const imgString = imgBytes.toString("base64")
     
     const content = await geminiClient.interactions.create({
-        model: "gemini-3.5-flash-lite",
+        model: "gemini-3.1-flash-lite",
         input: [{
             type: "text",
             text : text

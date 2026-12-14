@@ -2,12 +2,14 @@ import express, { Router } from "express"
 import { prisma } from "./db.ts";
 import { getServerPort } from "./env.ts";
 import { authRouter } from "./api/auth.ts";
+import { viaggiRouter } from "./api/viaggi.ts";
 
 const app = express()
 const port = getServerPort();
 
 app.use(express.json())
-app.use("/auth",authRouter)
+app.use("/auth", authRouter)
+app.use("/viaggi",viaggiRouter)
 app.listen(port, (err) => {
     if (err)
     {
