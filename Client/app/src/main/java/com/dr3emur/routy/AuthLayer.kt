@@ -13,31 +13,19 @@ class AuthLayer(context: Context, routyClient: ApiInterface, tokenManager: Token
     val tokenManager = tokenManager
     val routyClient = routyClient
     private val prefs = context.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
-
-    // non lancia eccezioni e restituisce bool per retrocompatibilità
-    suspend fun login(identificativo: String, password: String): Boolean {
-        try {
-            val loginRequest = LoginRequest(identificativo, password)
-            val risposta = routyClient.loginCall(loginRequest)
-            tokenManager.saveToken(risposta.token)
-            salvaSessione(risposta.utente)
-            return true
-        } catch (Ex: Exception) {
-            Log.w("LoginAttempt", "c'è stato un errore durante il login")
-            Log.w("LoginAttempt", Ex.message.toString())
-            return false
-        }
+    suspend fun login(identificativo: String, password: String): Unit {
+        val loginRequest = LoginRequest(identificativo, password)
+        val risposta = routyClient.loginCall(loginRequest)
+        tokenManager.saveToken(risposta.token)
+        salvaSessione(risposta.utente)
     }
-
-    // Non lancia eccezioni e restituisce un messaggio di errore per retrocompatibilità
-    // (Errore restituito dal server)
-    suspend fun registraUtente(nuovoUtente: Utente): String? {
+    suspend fun registraUtente(nuovoUtente: Utente): Unit {
         if (nuovoUtente.password == null)
-            return "La password non può essere vuota"
+            throw Exception("La password non può essere nulla")
 
         val errorePassword = RoutyPasswordValidator.valida(nuovoUtente.password)
         if (errorePassword != null)
-            return errorePassword
+            throw Exception(errorePassword)
 
         val utenteInizializzato = nuovoUtente.copy(
             musei = 0.25,
@@ -45,34 +33,18 @@ class AuthLayer(context: Context, routyClient: ApiInterface, tokenManager: Token
             natura = 0.25,
             svago = 0.25
         )
-        try {
-            val registerRequestPayload = RegisterRequest(
-                username = utenteInizializzato.username,
-                password = utenteInizializzato.password,
-                email = utenteInizializzato.email,
-                dataDiNascita = utenteInizializzato.dataDiNascita,
-                nome = utenteInizializzato.nome,
-                cognome = utenteInizializzato.cognome
-            )
-            val response = routyClient.registerCall(registerRequestPayload)
-            salvaSessione(response.utente)
-            tokenManager.saveToken(response.token)
-            return null
-        } catch (Ex: HttpException) {
-            Log.w("RegisterAttempt", "C'è stato un errore durante la registrazione:")
-            Log.w("RegisterAttempt", Ex.message())
-            val code = Ex.code()
-            val messaggioErrore = when (code) {
-                409 -> "L'utente specificato esiste già (email duplicata)"
-                else -> "c'è stato un errore"
-            }
 
-            return messaggioErrore
-        } catch (Ex: Exception) {
-            Log.w("RegisterAttempt", "C'è stato un errore durante la registrazione:")
-            Log.w("RegisterAttempt", Ex.message.toString())
-            return "Spiacenti, c'è stato un errore"
-        }
+        val registerRequestPayload = RegisterRequest(
+            username = utenteInizializzato.username,
+            password = utenteInizializzato.password,
+            email = utenteInizializzato.email,
+            dataDiNascita = utenteInizializzato.dataDiNascita,
+            nome = utenteInizializzato.nome,
+            cognome = utenteInizializzato.cognome
+        )
+        val response = routyClient.registerCall(registerRequestPayload)
+        salvaSessione(response.utente)
+        tokenManager.saveToken(response.token)
     }
 
     suspend fun logout() {

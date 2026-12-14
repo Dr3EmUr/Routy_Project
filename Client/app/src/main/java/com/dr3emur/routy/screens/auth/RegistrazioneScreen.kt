@@ -1,5 +1,6 @@
 package com.dr3emur.routy.screens.auth
 
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import retrofit2.HttpException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -275,14 +277,34 @@ fun RegistrazioneScreen(
                                 password = password
                             )
                             viewModel.viewModelScope.launch {
-                                val erroreReg = viewModel.authLayer.registraUtente(nuovoUtente)
-                                if (erroreReg != null) {
-                                    errore = erroreReg
-                                    onRegistrationFailure()
-                                } else {
+                                var messaggioErrore : String? = null
+                                try
+                                {
+                                    viewModel.authLayer.registraUtente(nuovoUtente)
                                     viewModel.sincronizzaUtenteCorrente()
                                     onRegistrationSuccess()
                                 }
+                                catch (Ex: HttpException)
+                                {
+                                    Log.w("RegisterAttempt", "C'è stato un errore durante la registrazione:")
+                                    Log.w("RegisterAttempt", Ex.message())
+                                    val code = Ex.code()
+                                    messaggioErrore = when (code) {
+                                        409 -> "L'utente specificato esiste già (email/username duplicato)"
+                                        400 -> "I dati inseriti non erano validi (controlla nome,pw,email o data di nascita)"
+                                        else -> "c'è stato un errore"
+                                    }
+                                    onRegistrationFailure()
+                                }
+                                catch (Ex: Exception)
+                                {
+                                    Log.w("RegisterAttempt", "C'è stato un errore durante la registrazione:")
+                                    Log.w("RegisterAttempt", Ex.message.toString())
+                                    messaggioErrore = "Spiacenti, c'è stato un errore"
+                                    onRegistrationFailure()
+                                }
+
+                                errore = messaggioErrore
                             }
                         }
                     }

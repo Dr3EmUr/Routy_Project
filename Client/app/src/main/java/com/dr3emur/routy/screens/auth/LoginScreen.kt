@@ -1,6 +1,8 @@
 package com.dr3emur.routy.screens.auth
 
+import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresExtension
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,7 @@ import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 @Composable
 fun LoginScreen(
@@ -168,13 +171,21 @@ fun LoginScreen(
                     } else {
                         loginScope.launch {
                             try {
-                                if (viewModel.authLayer.login(identificativo.trim(), password)) {
-                                    viewModel.sincronizzaUtenteCorrente()
-                                    onLoginSuccess()
-                                } else {
-                                    messaggioErrore = "Credenziali non valide o errore di accesso."
-                                    onLoginFailure()
+                                viewModel.authLayer.login(identificativo,password)
+                                viewModel.sincronizzaUtenteCorrente()
+                                onLoginSuccess()
+                            } catch (Ex: HttpException)
+                            {
+                                Log.w("LoginAttempt", "C'è stato un errore durante il login:")
+                                Log.w("LoginAttempt", Ex.message())
+                                messaggioErrore = when (Ex.code())
+                                {
+                                    404 -> "Utente non trovato"
+                                    401 -> "Credenziali errate"
+                                    else -> "C'è stato un errore durante il login"
                                 }
+
+                                onLoginFailure()
                             } catch (Ex: Exception) {
                                 Log.w("LoginAttempt", "There was an error in login")
                                 Log.w("LoginAttempt", Ex.message.toString())
