@@ -46,13 +46,13 @@ app.post("/login", async (req,res) =>
     })
 
     if (user == null)
-        return res.status(404) // utente non trovato
+        return res.status(404).end() // utente non trovato
     
     const dbPassword = user.PasswordHash
     const isPasswordCorrect = await bcrypt.compare(reqBody.password,dbPassword)
 
     if (!isPasswordCorrect)
-        return res.status(401) // password sbagliata
+        return res.status(401).end() // password sbagliata
 
     const utenteClient = getUtenteClientFromUtente(user)
 
@@ -87,7 +87,7 @@ app.post("/register", async (req, res) => {
     })
 
     if (found != null && found != undefined)
-        return res.status(409) // duplicato
+        return res.status(409).end() // duplicato
 
     console.log("non duplicato")
     console.log(reqBody.username)
@@ -95,7 +95,7 @@ app.post("/register", async (req, res) => {
     if (reqBody.password == null
         || reqBody.email == null
         || reqBody.username == null)
-        return res.status(400) // richiesta mal fatta (dati fondamentali nulli)
+        return res.status(400).end() // richiesta mal formata (dati fondamentali nulli)
     
     console.log("password not null")
     const passwordHash = await bcrypt.hash(reqBody.password, 13)
