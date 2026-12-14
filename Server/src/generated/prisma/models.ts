@@ -9,4 +9,9 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User.ts'
+export type * from './models/Viaggio.ts'
+export type * from './models/PuntoDiInteresse.ts'
+export type * from './models/POI_Viaggio.ts'
+export type * from './models/Badge.ts'
+export type * from './models/User_Badge.ts'
 export type * from './commonInputTypes.ts'

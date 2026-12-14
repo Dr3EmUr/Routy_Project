@@ -51,7 +51,12 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
-  User: 'User'
+  User: 'User',
+  Viaggio: 'Viaggio',
+  PuntoDiInteresse: 'PuntoDiInteresse',
+  POI_Viaggio: 'POI_Viaggio',
+  Badge: 'Badge',
+  User_Badge: 'User_Badge'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -86,6 +91,63 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const ViaggioScalarFieldEnum = {
+  ViaggioId: 'ViaggioId',
+  Destinazione: 'Destinazione',
+  Paese: 'Paese',
+  UserId: 'UserId',
+  Longitudine: 'Longitudine',
+  Latitudine: 'Latitudine',
+  StatoViaggio: 'StatoViaggio'
+} as const
+
+export type ViaggioScalarFieldEnum = (typeof ViaggioScalarFieldEnum)[keyof typeof ViaggioScalarFieldEnum]
+
+
+export const PuntoDiInteresseScalarFieldEnum = {
+  PoiId: 'PoiId',
+  Nome: 'Nome',
+  Descrizione: 'Descrizione',
+  Longitudine: 'Longitudine',
+  Latitudine: 'Latitudine',
+  ExpBase: 'ExpBase',
+  Indirizzo: 'Indirizzo',
+  Categoria: 'Categoria'
+} as const
+
+export type PuntoDiInteresseScalarFieldEnum = (typeof PuntoDiInteresseScalarFieldEnum)[keyof typeof PuntoDiInteresseScalarFieldEnum]
+
+
+export const POI_ViaggioScalarFieldEnum = {
+  POI_ViaggioId: 'POI_ViaggioId',
+  PoiId: 'PoiId',
+  ViaggioId: 'ViaggioId',
+  Validato: 'Validato'
+} as const
+
+export type POI_ViaggioScalarFieldEnum = (typeof POI_ViaggioScalarFieldEnum)[keyof typeof POI_ViaggioScalarFieldEnum]
+
+
+export const BadgeScalarFieldEnum = {
+  BadgeId: 'BadgeId',
+  Nome: 'Nome',
+  Descrizione: 'Descrizione'
+} as const
+
+export type BadgeScalarFieldEnum = (typeof BadgeScalarFieldEnum)[keyof typeof BadgeScalarFieldEnum]
+
+
+export const User_BadgeScalarFieldEnum = {
+  UniqueID: 'UniqueID',
+  UserId: 'UserId',
+  BadgeId: 'BadgeId',
+  Completamento: 'Completamento',
+  NumStep: 'NumStep'
+} as const
+
+export type User_BadgeScalarFieldEnum = (typeof User_BadgeScalarFieldEnum)[keyof typeof User_BadgeScalarFieldEnum]
 
 
 export const SortOrder = {

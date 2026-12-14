@@ -397,7 +397,12 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
-  User: 'User'
+  User: 'User',
+  Viaggio: 'Viaggio',
+  PuntoDiInteresse: 'PuntoDiInteresse',
+  POI_Viaggio: 'POI_Viaggio',
+  Badge: 'Badge',
+  User_Badge: 'User_Badge'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -413,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user"
+    modelProps: "user" | "viaggio" | "puntoDiInteresse" | "pOI_Viaggio" | "badge" | "user_Badge"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -491,6 +496,376 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Viaggio: {
+      payload: Prisma.$ViaggioPayload<ExtArgs>
+      fields: Prisma.ViaggioFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ViaggioFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ViaggioFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>
+        }
+        findFirst: {
+          args: Prisma.ViaggioFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ViaggioFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>
+        }
+        findMany: {
+          args: Prisma.ViaggioFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>[]
+        }
+        create: {
+          args: Prisma.ViaggioCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>
+        }
+        createMany: {
+          args: Prisma.ViaggioCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ViaggioCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>[]
+        }
+        delete: {
+          args: Prisma.ViaggioDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>
+        }
+        update: {
+          args: Prisma.ViaggioUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>
+        }
+        deleteMany: {
+          args: Prisma.ViaggioDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ViaggioUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ViaggioUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>[]
+        }
+        upsert: {
+          args: Prisma.ViaggioUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ViaggioPayload>
+        }
+        aggregate: {
+          args: Prisma.ViaggioAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateViaggio>
+        }
+        groupBy: {
+          args: Prisma.ViaggioGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ViaggioGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ViaggioCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ViaggioCountAggregateOutputType> | number
+        }
+      }
+    }
+    PuntoDiInteresse: {
+      payload: Prisma.$PuntoDiInteressePayload<ExtArgs>
+      fields: Prisma.PuntoDiInteresseFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PuntoDiInteresseFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PuntoDiInteresseFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>
+        }
+        findFirst: {
+          args: Prisma.PuntoDiInteresseFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PuntoDiInteresseFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>
+        }
+        findMany: {
+          args: Prisma.PuntoDiInteresseFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>[]
+        }
+        create: {
+          args: Prisma.PuntoDiInteresseCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>
+        }
+        createMany: {
+          args: Prisma.PuntoDiInteresseCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PuntoDiInteresseCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>[]
+        }
+        delete: {
+          args: Prisma.PuntoDiInteresseDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>
+        }
+        update: {
+          args: Prisma.PuntoDiInteresseUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>
+        }
+        deleteMany: {
+          args: Prisma.PuntoDiInteresseDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PuntoDiInteresseUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PuntoDiInteresseUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>[]
+        }
+        upsert: {
+          args: Prisma.PuntoDiInteresseUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PuntoDiInteressePayload>
+        }
+        aggregate: {
+          args: Prisma.PuntoDiInteresseAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePuntoDiInteresse>
+        }
+        groupBy: {
+          args: Prisma.PuntoDiInteresseGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PuntoDiInteresseGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PuntoDiInteresseCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PuntoDiInteresseCountAggregateOutputType> | number
+        }
+      }
+    }
+    POI_Viaggio: {
+      payload: Prisma.$POI_ViaggioPayload<ExtArgs>
+      fields: Prisma.POI_ViaggioFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.POI_ViaggioFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.POI_ViaggioFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>
+        }
+        findFirst: {
+          args: Prisma.POI_ViaggioFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.POI_ViaggioFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>
+        }
+        findMany: {
+          args: Prisma.POI_ViaggioFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>[]
+        }
+        create: {
+          args: Prisma.POI_ViaggioCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>
+        }
+        createMany: {
+          args: Prisma.POI_ViaggioCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.POI_ViaggioCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>[]
+        }
+        delete: {
+          args: Prisma.POI_ViaggioDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>
+        }
+        update: {
+          args: Prisma.POI_ViaggioUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>
+        }
+        deleteMany: {
+          args: Prisma.POI_ViaggioDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.POI_ViaggioUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.POI_ViaggioUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>[]
+        }
+        upsert: {
+          args: Prisma.POI_ViaggioUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$POI_ViaggioPayload>
+        }
+        aggregate: {
+          args: Prisma.POI_ViaggioAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePOI_Viaggio>
+        }
+        groupBy: {
+          args: Prisma.POI_ViaggioGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.POI_ViaggioGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.POI_ViaggioCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.POI_ViaggioCountAggregateOutputType> | number
+        }
+      }
+    }
+    Badge: {
+      payload: Prisma.$BadgePayload<ExtArgs>
+      fields: Prisma.BadgeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BadgeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BadgeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>
+        }
+        findFirst: {
+          args: Prisma.BadgeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BadgeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>
+        }
+        findMany: {
+          args: Prisma.BadgeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>[]
+        }
+        create: {
+          args: Prisma.BadgeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>
+        }
+        createMany: {
+          args: Prisma.BadgeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BadgeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>[]
+        }
+        delete: {
+          args: Prisma.BadgeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>
+        }
+        update: {
+          args: Prisma.BadgeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>
+        }
+        deleteMany: {
+          args: Prisma.BadgeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BadgeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BadgeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>[]
+        }
+        upsert: {
+          args: Prisma.BadgeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BadgePayload>
+        }
+        aggregate: {
+          args: Prisma.BadgeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBadge>
+        }
+        groupBy: {
+          args: Prisma.BadgeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BadgeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BadgeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BadgeCountAggregateOutputType> | number
+        }
+      }
+    }
+    User_Badge: {
+      payload: Prisma.$User_BadgePayload<ExtArgs>
+      fields: Prisma.User_BadgeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.User_BadgeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.User_BadgeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>
+        }
+        findFirst: {
+          args: Prisma.User_BadgeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.User_BadgeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>
+        }
+        findMany: {
+          args: Prisma.User_BadgeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>[]
+        }
+        create: {
+          args: Prisma.User_BadgeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>
+        }
+        createMany: {
+          args: Prisma.User_BadgeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.User_BadgeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>[]
+        }
+        delete: {
+          args: Prisma.User_BadgeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>
+        }
+        update: {
+          args: Prisma.User_BadgeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>
+        }
+        deleteMany: {
+          args: Prisma.User_BadgeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.User_BadgeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.User_BadgeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>[]
+        }
+        upsert: {
+          args: Prisma.User_BadgeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$User_BadgePayload>
+        }
+        aggregate: {
+          args: Prisma.User_BadgeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUser_Badge>
+        }
+        groupBy: {
+          args: Prisma.User_BadgeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.User_BadgeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.User_BadgeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.User_BadgeCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -546,6 +921,63 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const ViaggioScalarFieldEnum = {
+  ViaggioId: 'ViaggioId',
+  Destinazione: 'Destinazione',
+  Paese: 'Paese',
+  UserId: 'UserId',
+  Longitudine: 'Longitudine',
+  Latitudine: 'Latitudine',
+  StatoViaggio: 'StatoViaggio'
+} as const
+
+export type ViaggioScalarFieldEnum = (typeof ViaggioScalarFieldEnum)[keyof typeof ViaggioScalarFieldEnum]
+
+
+export const PuntoDiInteresseScalarFieldEnum = {
+  PoiId: 'PoiId',
+  Nome: 'Nome',
+  Descrizione: 'Descrizione',
+  Longitudine: 'Longitudine',
+  Latitudine: 'Latitudine',
+  ExpBase: 'ExpBase',
+  Indirizzo: 'Indirizzo',
+  Categoria: 'Categoria'
+} as const
+
+export type PuntoDiInteresseScalarFieldEnum = (typeof PuntoDiInteresseScalarFieldEnum)[keyof typeof PuntoDiInteresseScalarFieldEnum]
+
+
+export const POI_ViaggioScalarFieldEnum = {
+  POI_ViaggioId: 'POI_ViaggioId',
+  PoiId: 'PoiId',
+  ViaggioId: 'ViaggioId',
+  Validato: 'Validato'
+} as const
+
+export type POI_ViaggioScalarFieldEnum = (typeof POI_ViaggioScalarFieldEnum)[keyof typeof POI_ViaggioScalarFieldEnum]
+
+
+export const BadgeScalarFieldEnum = {
+  BadgeId: 'BadgeId',
+  Nome: 'Nome',
+  Descrizione: 'Descrizione'
+} as const
+
+export type BadgeScalarFieldEnum = (typeof BadgeScalarFieldEnum)[keyof typeof BadgeScalarFieldEnum]
+
+
+export const User_BadgeScalarFieldEnum = {
+  UniqueID: 'UniqueID',
+  UserId: 'UserId',
+  BadgeId: 'BadgeId',
+  Completamento: 'Completamento',
+  NumStep: 'NumStep'
+} as const
+
+export type User_BadgeScalarFieldEnum = (typeof User_BadgeScalarFieldEnum)[keyof typeof User_BadgeScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -631,6 +1063,41 @@ export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
  * Reference to a field of type 'Float[]'
  */
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+/**
+ * Reference to a field of type 'StatoViaggio'
+ */
+export type EnumStatoViaggioFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StatoViaggio'>
+    
+
+
+/**
+ * Reference to a field of type 'StatoViaggio[]'
+ */
+export type ListEnumStatoViaggioFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StatoViaggio[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Categoria'
+ */
+export type EnumCategoriaFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Categoria'>
+    
+
+
+/**
+ * Reference to a field of type 'Categoria[]'
+ */
+export type ListEnumCategoriaFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Categoria[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 /**
@@ -785,6 +1252,11 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
+  viaggio?: Prisma.ViaggioOmit
+  puntoDiInteresse?: Prisma.PuntoDiInteresseOmit
+  pOI_Viaggio?: Prisma.POI_ViaggioOmit
+  badge?: Prisma.BadgeOmit
+  user_Badge?: Prisma.User_BadgeOmit
 }
 
 /* Types for Logging */

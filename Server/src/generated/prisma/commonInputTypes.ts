@@ -164,6 +164,53 @@ export type FloatWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedFloatFilter<$PrismaModel>
 }
 
+export type EnumStatoViaggioFilter<$PrismaModel = never> = {
+  equals?: $Enums.StatoViaggio | Prisma.EnumStatoViaggioFieldRefInput<$PrismaModel>
+  in?: $Enums.StatoViaggio[] | Prisma.ListEnumStatoViaggioFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StatoViaggio[] | Prisma.ListEnumStatoViaggioFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStatoViaggioFilter<$PrismaModel> | $Enums.StatoViaggio
+}
+
+export type EnumStatoViaggioWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.StatoViaggio | Prisma.EnumStatoViaggioFieldRefInput<$PrismaModel>
+  in?: $Enums.StatoViaggio[] | Prisma.ListEnumStatoViaggioFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StatoViaggio[] | Prisma.ListEnumStatoViaggioFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStatoViaggioWithAggregatesFilter<$PrismaModel> | $Enums.StatoViaggio
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumStatoViaggioFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumStatoViaggioFilter<$PrismaModel>
+}
+
+export type EnumCategoriaFilter<$PrismaModel = never> = {
+  equals?: $Enums.Categoria | Prisma.EnumCategoriaFieldRefInput<$PrismaModel>
+  in?: $Enums.Categoria[] | Prisma.ListEnumCategoriaFieldRefInput<$PrismaModel>
+  notIn?: $Enums.Categoria[] | Prisma.ListEnumCategoriaFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCategoriaFilter<$PrismaModel> | $Enums.Categoria
+}
+
+export type EnumCategoriaWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.Categoria | Prisma.EnumCategoriaFieldRefInput<$PrismaModel>
+  in?: $Enums.Categoria[] | Prisma.ListEnumCategoriaFieldRefInput<$PrismaModel>
+  notIn?: $Enums.Categoria[] | Prisma.ListEnumCategoriaFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCategoriaWithAggregatesFilter<$PrismaModel> | $Enums.Categoria
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCategoriaFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCategoriaFilter<$PrismaModel>
+}
+
+export type BoolFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean
+}
+
+export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedBoolFilter<$PrismaModel>
+  _max?: Prisma.NestedBoolFilter<$PrismaModel>
+}
+
 export type NestedIntFilter<$PrismaModel = never> = {
   equals?: number | Prisma.IntFieldRefInput<$PrismaModel>
   in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel>
@@ -314,6 +361,53 @@ export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedFloatFilter<$PrismaModel>
   _min?: Prisma.NestedFloatFilter<$PrismaModel>
   _max?: Prisma.NestedFloatFilter<$PrismaModel>
+}
+
+export type NestedEnumStatoViaggioFilter<$PrismaModel = never> = {
+  equals?: $Enums.StatoViaggio | Prisma.EnumStatoViaggioFieldRefInput<$PrismaModel>
+  in?: $Enums.StatoViaggio[] | Prisma.ListEnumStatoViaggioFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StatoViaggio[] | Prisma.ListEnumStatoViaggioFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStatoViaggioFilter<$PrismaModel> | $Enums.StatoViaggio
+}
+
+export type NestedEnumStatoViaggioWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.StatoViaggio | Prisma.EnumStatoViaggioFieldRefInput<$PrismaModel>
+  in?: $Enums.StatoViaggio[] | Prisma.ListEnumStatoViaggioFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StatoViaggio[] | Prisma.ListEnumStatoViaggioFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStatoViaggioWithAggregatesFilter<$PrismaModel> | $Enums.StatoViaggio
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumStatoViaggioFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumStatoViaggioFilter<$PrismaModel>
+}
+
+export type NestedEnumCategoriaFilter<$PrismaModel = never> = {
+  equals?: $Enums.Categoria | Prisma.EnumCategoriaFieldRefInput<$PrismaModel>
+  in?: $Enums.Categoria[] | Prisma.ListEnumCategoriaFieldRefInput<$PrismaModel>
+  notIn?: $Enums.Categoria[] | Prisma.ListEnumCategoriaFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCategoriaFilter<$PrismaModel> | $Enums.Categoria
+}
+
+export type NestedEnumCategoriaWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.Categoria | Prisma.EnumCategoriaFieldRefInput<$PrismaModel>
+  in?: $Enums.Categoria[] | Prisma.ListEnumCategoriaFieldRefInput<$PrismaModel>
+  notIn?: $Enums.Categoria[] | Prisma.ListEnumCategoriaFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCategoriaWithAggregatesFilter<$PrismaModel> | $Enums.Categoria
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCategoriaFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCategoriaFilter<$PrismaModel>
+}
+
+export type NestedBoolFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean
+}
+
+export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedBoolFilter<$PrismaModel>
+  _max?: Prisma.NestedBoolFilter<$PrismaModel>
 }
 
 

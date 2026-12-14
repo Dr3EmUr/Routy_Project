@@ -46,3 +46,28 @@ export { Prisma }
  * 
  */
 export type User = Prisma.UserModel
+/**
+ * Model Viaggio
+ * 
+ */
+export type Viaggio = Prisma.ViaggioModel
+/**
+ * Model PuntoDiInteresse
+ * 
+ */
+export type PuntoDiInteresse = Prisma.PuntoDiInteresseModel
+/**
+ * Model POI_Viaggio
+ * 
+ */
+export type POI_Viaggio = Prisma.POI_ViaggioModel
+/**
+ * Model Badge
+ * 
+ */
+export type Badge = Prisma.BadgeModel
+/**
+ * Model User_Badge
+ * 
+ */
+export type User_Badge = Prisma.User_BadgeModel

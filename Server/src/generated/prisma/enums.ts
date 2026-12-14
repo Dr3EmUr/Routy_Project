@@ -9,7 +9,21 @@
 * 🟢 You can import this file directly.
 */
 
+export const StatoViaggio = {
+  InCorso: 'InCorso',
+  Sospeso: 'Sospeso',
+  Completato: 'Completato',
+  ListaDesideri: 'ListaDesideri'
+} as const
+
+export type StatoViaggio = (typeof StatoViaggio)[keyof typeof StatoViaggio]
 
 
-// This file is empty because there are no enums in the schema.
-export {}
+export const Categoria = {
+  Musei: 'Musei',
+  Svago: 'Svago',
+  Cultura: 'Cultura',
+  Natura: 'Natura'
+} as const
+
+export type Categoria = (typeof Categoria)[keyof typeof Categoria]
