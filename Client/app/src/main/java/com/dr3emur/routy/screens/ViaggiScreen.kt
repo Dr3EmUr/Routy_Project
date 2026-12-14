@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
@@ -36,20 +38,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.dr3emur.routy.models.CategoriaViaggio
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
-import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
+import com.dr3emur.routy.models.CategoriaViaggio
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.Viaggio
-import androidx.compose.foundation.lazy.items
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.filled.Bolt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +92,6 @@ fun ViaggiScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Selettore schede: In corso / Cronologia / Lista desideri
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -144,19 +145,22 @@ fun ViaggiScreen(
                                 modifier = Modifier.size(36.dp)
                             )
                             Text(
-                                text = if (categoriaSelezionata == CategoriaViaggio.LISTA_DESIDERI) {
-                                    "Nessuna meta nella lista desideri"
-                                } else {
-                                    "Nessun viaggio in questa sezione"
+                                text = when (categoriaSelezionata) {
+                                    CategoriaViaggio.LISTA_DESIDERI -> "Nessuna meta nella lista desideri"
+                                    CategoriaViaggio.CRONOLOGIA -> "Nessun viaggio in cronologia"
+                                    else -> "Nessun viaggio in corso"
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = if (categoriaSelezionata == CategoriaViaggio.LISTA_DESIDERI) {
-                                    "Cerca una destinazione e premi la stella per salvarla qui con il numero di tappe scelto."
-                                } else {
-                                    "Inizia una nuova esplorazione per popolare i tuoi itinerari."
+                                text = when (categoriaSelezionata) {
+                                    CategoriaViaggio.LISTA_DESIDERI ->
+                                        "Cerca una destinazione e premi la stella per salvarla qui con il numero di tappe scelto."
+                                    CategoriaViaggio.CRONOLOGIA ->
+                                        "Qui compariranno gli itinerari completati o quelli in cui hai convalidato almeno una tappa."
+                                    else ->
+                                        "Inizia una nuova esplorazione per popolare i tuoi itinerari."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -189,22 +193,24 @@ fun ViaggiScreen(
                                 )
                             } else {
                                 val isInCorso = viaggio.categoria == CategoriaViaggio.IN_CORSO
+                                val isCronologia = viaggio.categoria == CategoriaViaggio.CRONOLOGIA
+                                val convalidati = viaggio.puntiInteresse.count { it.convalidato }
+                                val totale = viaggio.puntiInteresse.size.takeIf { it > 0 } ?: viaggio.tappePreviste
+                                val completatoAl100 = isCronologia && totale > 0 && convalidati == totale
+
                                 Card(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .then(
-                                            if (isInCorso) {
-                                                Modifier.clickable { viewModel.apriEsplorazione(viaggio) }
-                                            } else {
-                                                Modifier
-                                            }
-                                        ),
+                                        .clickable { viewModel.apriEsplorazione(viaggio) },
                                     shape = RoundedCornerShape(18.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                     border = BorderStroke(
-                                        width = if (isInCorso) 1.5.dp else 1.dp,
-                                        color = if (isInCorso) RoutyPetrolio.copy(alpha = 0.55f)
-                                        else RoutyVerdeBosco.copy(alpha = 0.25f)
+                                        width = 1.5.dp,
+                                        color = when {
+                                            completatoAl100 -> Color(0xFF2D6A4F).copy(alpha = 0.65f)
+                                            isInCorso -> RoutyPetrolio.copy(alpha = 0.55f)
+                                            else -> RoutyVerdeBosco.copy(alpha = 0.35f)
+                                        }
                                     ),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                                 ) {
@@ -220,39 +226,109 @@ fun ViaggiScreen(
                                             Text(
                                                 text = viaggio.destinazione,
                                                 style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.weight(1f)
                                             )
-                                            if (isInCorso) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(50),
-                                                    color = RoutyPetrolio.copy(alpha = 0.14f)
-                                                ) {
-                                                    Text(
-                                                        text = "Apri mappa e tappe",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = RoutyPetrolio,
-                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                                    )
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = if (completatoAl100) {
+                                                    Color(0xFF2D6A4F).copy(alpha = 0.14f)
+                                                } else {
+                                                    RoutyPetrolio.copy(alpha = 0.14f)
                                                 }
+                                            ) {
+                                                Text(
+                                                    text = if (isInCorso) "Apri mappa e tappe" else "Vedi riepilogo",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (completatoAl100) Color(0xFF2D6A4F) else RoutyPetrolio,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
                                             }
                                         }
+
                                         Text(
                                             text = "${viaggio.paese} • ${viaggio.periodo}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer
+
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = "${viaggio.tappePreviste} punti di interesse",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
+                                            // Riquadro tappe convalidate
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (completatoAl100) {
+                                                    Color(0xFF2D6A4F).copy(alpha = 0.16f)
+                                                } else {
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                }
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(
+                                                        horizontal = 10.dp,
+                                                        vertical = 4.dp
+                                                    ),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    if (isCronologia) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.CheckCircle,
+                                                            contentDescription = null,
+                                                            tint = if (completatoAl100) Color(
+                                                                0xFF2D6A4F
+                                                            ) else MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                    }
+                                                    Text(
+                                                        text = "$convalidati / $totale tappe convalidate",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (completatoAl100) Color(
+                                                            0xFF2D6A4F
+                                                        )
+                                                        else MaterialTheme.colorScheme.onPrimaryContainer
+                                                    )
+                                                }
+                                            }
+
+                                            // Riquadro punti EXP guadagnati dal viaggio (visibile solo se > 0)
+                                            if (viaggio.expGuadagnati > 0) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = Color(0xFFF59E0B).copy(alpha = 0.16f),
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        Color(0xFFD97706).copy(alpha = 0.45f)
+                                                    )
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(
+                                                            horizontal = 10.dp,
+                                                            vertical = 4.dp
+                                                        ),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Bolt,
+                                                            contentDescription = null,
+                                                            tint = Color(0xFFD97706),
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(2.dp))
+                                                        Text(
+                                                            text = "+${viaggio.expGuadagnati} EXP",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            color = Color(0xFFB45309)
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -264,7 +340,6 @@ fun ViaggiScreen(
         }
     }
 }
-
 
 @Composable
 private fun WishlistViaggioCard(
@@ -328,7 +403,6 @@ private fun WishlistViaggioCard(
                     }
                 }
 
-                // Stella piena: premendola si rimuove la tappa dalla Lista Desideri
                 IconButton(onClick = onRimuoviDesiderio) {
                     Icon(
                         imageVector = Icons.Default.Star,
@@ -339,7 +413,6 @@ private fun WishlistViaggioCard(
                 }
             }
 
-            // Stesso pulsante di avvio esplorazione presente nella schermata di ricerca
             Button(
                 onClick = onEsplora,
                 shape = RoundedCornerShape(12.dp),

@@ -1,5 +1,6 @@
 package com.dr3emur.routy.screens.auth
 
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import retrofit2.HttpException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,13 +63,18 @@ fun RegistrazioneScreen(
 ) {
     var nome by remember { mutableStateOf("") }
     var cognome by remember { mutableStateOf("") }
-    var dataDiNascita by remember { mutableStateOf("") }
+    var dataDiNascitaMillis by remember { mutableStateOf<Long?>(null) }
     var mostraCalendario by remember { mutableStateOf(false) }
     var nomeUtente by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confermaPassword by remember { mutableStateOf("") }
     var errore by remember { mutableStateOf<String?>(null) }
+
+    // Stringa mostrata all'utente nel campo di testo (ordine italiano: dd/MM/yyyy)
+    val dataDiNascitaVisibile = remember(dataDiNascitaMillis) {
+        dataDiNascitaMillis?.let { formattaDataItaliana(it) } ?: ""
+    }
 
     // Impedisce di selezionare date future rispetto a oggi
     val datePickerState = rememberDatePickerState(
@@ -90,7 +97,7 @@ fun RegistrazioneScreen(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            dataDiNascita = formattaDataDaMillis(millis)
+                            dataDiNascitaMillis = millis
                             errore = null
                         }
                         mostraCalendario = false
@@ -161,14 +168,14 @@ fun RegistrazioneScreen(
             )
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Campo Data di nascita: apre il calendario al tocco senza aprire la tastiera
+            // Campo Data di nascita: mostra dd/MM/yyyy all'utente
             Box(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
-                    value = dataDiNascita,
+                    value = dataDiNascitaVisibile,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Data di nascita") },
-                    placeholder = { Text("Seleziona dal calendario") },
+                    placeholder = { Text("GG/MM/AAAA") },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     colors = campoColori,
@@ -248,7 +255,7 @@ fun RegistrazioneScreen(
                 onClick = {
                     val errorePassword = RoutyPasswordValidator.valida(password)
                     when {
-                        nome.isBlank() || cognome.isBlank() || dataDiNascita.isBlank() ||
+                        nome.isBlank() || cognome.isBlank() || dataDiNascitaMillis == null ||
                                 nomeUtente.isBlank() || email.isBlank() || password.isBlank() -> {
                             errore = "Compila tutti i campi obbligatori."
                         }
@@ -263,20 +270,41 @@ fun RegistrazioneScreen(
                                 userId = -1,
                                 nome = nome.trim(),
                                 cognome = cognome.trim(),
-                                dataDiNascita = dataDiNascita,
+                                // Inviata al server/PostgreSQL in formato yyyy/MM/dd
+                                dataDiNascita = formattaDataDatabase(dataDiNascitaMillis!!),
                                 username = nomeUtente.trim(),
                                 email = email.trim(),
                                 password = password
                             )
                             viewModel.viewModelScope.launch {
-                                val erroreReg = viewModel.authLayer.registraUtente(nuovoUtente)
-                                if (erroreReg != null) {
-                                    errore = erroreReg
-                                    onRegistrationFailure()
-                                } else {
+                                var messaggioErrore : String? = null
+                                try
+                                {
+                                    viewModel.authLayer.registraUtente(nuovoUtente)
                                     viewModel.sincronizzaUtenteCorrente()
                                     onRegistrationSuccess()
                                 }
+                                catch (Ex: HttpException)
+                                {
+                                    Log.w("RegisterAttempt", "C'è stato un errore durante la registrazione:")
+                                    Log.w("RegisterAttempt", Ex.message())
+                                    val code = Ex.code()
+                                    messaggioErrore = when (code) {
+                                        409 -> "L'utente specificato esiste già (email/username duplicato)"
+                                        400 -> "I dati inseriti non erano validi (controlla nome,pw,email o data di nascita)"
+                                        else -> "c'è stato un errore"
+                                    }
+                                    onRegistrationFailure()
+                                }
+                                catch (Ex: Exception)
+                                {
+                                    Log.w("RegisterAttempt", "C'è stato un errore durante la registrazione:")
+                                    Log.w("RegisterAttempt", Ex.message.toString())
+                                    messaggioErrore = "Spiacenti, c'è stato un errore"
+                                    onRegistrationFailure()
+                                }
+
+                                errore = messaggioErrore
                             }
                         }
                     }
@@ -296,10 +324,29 @@ fun RegistrazioneScreen(
     }
 }
 
-private fun formattaDataDaMillis(millis: Long): String {
-    // Usa UTC perché DatePicker restituisce la mezzanotte UTC della data selezionata
+// Formato visibile all'utente nella UI: GG/MM/AAAA
+private fun formattaDataItaliana(millis: Long): String {
     val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.ITALY).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
     return formatter.format(Date(millis))
+}
+
+// Formato inviato al backend/PostgreSQL: AAAA/MM/GG
+private fun formattaDataDatabase(millis: Long): String {
+    val formatter = SimpleDateFormat("yyyy/MM/dd", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+    return formatter.format(Date(millis))
+}
+
+// Helper riutilizzabile (es. in ProfiloScreen) per convertire yyyy/MM/dd o yyyy-MM-dd in dd/MM/yyyy
+fun formattaDataDbPerUtente(dataDb: String): String {
+    val soloData = dataDb.substringBefore("T").trim()
+    val parti = soloData.split("/", "-")
+    return if (parti.size == 3 && parti[0].length == 4) {
+        "${parti[2]}/${parti[1]}/${parti[0]}"
+    } else {
+        soloData
+    }
 }

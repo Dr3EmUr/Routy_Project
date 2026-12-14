@@ -58,7 +58,8 @@ class MainActivity : ComponentActivity() {
                                                     messaggio = "Analisi foto in corso...",
                                                     sottotitolo = "Convalida di \"${poiFotocamera.nome}\" per assegnare i punti EXP."
                                                 ) {
-                                                    // Qui in futuro invierai `fileFoto` al backend per l'analisi
+                                                    // TODO: SERVER - Sostituire delay(1800L) con la chiamata Retrofit multipart inviando `fileFoto` e `poiFotocamera.id`.
+                                                    // Verificare che il server risponda `convalidato == true` prima di chiamare `segnaPoiComeConvalidato` (altrimenti mostrare errore).
                                                     delay(1800L)
                                                 }
                                                 routyViewModel.segnaPoiComeConvalidato(poiFotocamera.id)
@@ -85,6 +86,10 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onApriFotocameraPoi = { poi ->
                                         routyViewModel.apriFotocameraPerPoi(poi)
+                                    },
+                                    // TODO: SERVER - Rimuovere onBypassConvalidaPoi una volta collegata la convalida fotografica reale
+                                    onBypassConvalidaPoi = { poi ->
+                                        routyViewModel.segnaPoiComeConvalidato(poi.id)
                                     }
                                 )
                             }

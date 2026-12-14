@@ -106,6 +106,11 @@ enum class CategoriaViaggio {
     LISTA_DESIDERI
 }
 
+fun calcolaExpBasePoi(durataMinuti: Int?): Int {
+    val minuti = durataMinuti ?: 45
+    return ((minuti / 15) * 15).coerceIn(30, 120)
+}
+
 data class PuntoInteresse(
     val id: String,
     val ordine: Int,
@@ -116,7 +121,8 @@ data class PuntoInteresse(
     val latitudine: Double,
     val longitudine: Double,
     val durataStimataMinuti: Int? = 45,
-    val convalidato: Boolean = false
+    val convalidato: Boolean = false,
+    val expPremio: Int = calcolaExpBasePoi(durataStimataMinuti)
 )
 
 data class Viaggio(
@@ -130,7 +136,10 @@ data class Viaggio(
     val latitudine: Double? = null,
     val longitudine: Double? = null,
     val puntiInteresse: List<PuntoInteresse> = emptyList()
-)
+) {
+    val expGuadagnati: Int
+        get() = puntiInteresse.filter { it.convalidato }.sumOf { it.expPremio }
+}
 
 // ============================================================================
 // SISTEMA CENTRALIZZATO GESTIONE ERRORI (SERVER & CLIENT)
