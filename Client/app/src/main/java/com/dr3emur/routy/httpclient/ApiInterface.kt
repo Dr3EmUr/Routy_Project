@@ -15,10 +15,10 @@ interface ApiInterface {
     @GET("/")
     suspend fun rootCall() : String
 
-    @POST("/login")
+    @POST("/auth/login")
     suspend fun loginCall(@Body loginRequest : LoginRequest) : LoginResponse
 
-    @POST("/register")
+    @POST("/auth/register")
     suspend fun registerCall(@Body registerRequest: RegisterRequest) : RegisterResponse
 
     @GET("/")

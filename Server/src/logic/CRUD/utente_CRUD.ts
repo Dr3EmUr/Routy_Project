@@ -1,6 +1,6 @@
 // Server/src/CRUD/utente_CRUD.ts
-import { prisma } from '../db';
-import { Prisma } from '../generated/prisma/client'; // oppure '../generated/client'
+import { prisma } from '../../db.ts';
+import { Prisma } from '../../generated/prisma/client'; // oppure '../generated/client'
 // CREATE
 export async function createUtente(data: Prisma.UserCreateInput) {
   return await prisma.user.create({
