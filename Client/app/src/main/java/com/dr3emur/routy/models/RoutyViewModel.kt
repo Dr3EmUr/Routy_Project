@@ -259,13 +259,6 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         esplorazioneAttiva = null
     }
 
-    fun annullaEsplorazioneCorrente() {
-        // Elimina definitivamente l'esplorazione anche da "In corso"
-        val corrente = esplorazioneAttiva ?: return
-        listaViaggi.removeAll { it.id == corrente.id }
-        esplorazioneAttiva = null
-    }
-
     var statoCaricamento by mutableStateOf<StatoCaricamento?>(null)
         private set
 
@@ -310,17 +303,84 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         poiInAcquisizioneFoto = null
     }
 
-    fun segnaPoiComeConvalidato(poiId: String) {
+    fun segnaPoiComeConvalidato(poiId: String, expRealiServer: Int? = null) {
         val viaggioAttivo = esplorazioneAttiva ?: return
+        val poiTarget = viaggioAttivo.puntiInteresse.firstOrNull { it.id == poiId } ?: return
+
+        // Evita doppie convalide sulla stessa tappa
+        if (poiTarget.convalidato) return
+
+        val expAssegnati = expRealiServer ?: poiTarget.expPremio
+
         val puntiAggiornati = viaggioAttivo.puntiInteresse.map { poi ->
-            if (poi.id == poiId) poi.copy(convalidato = true) else poi
+            if (poi.id == poiId) {
+                poi.copy(convalidato = true, expPremio = expAssegnati)
+            } else {
+                poi
+            }
         }
-        val viaggioAggiornato = viaggioAttivo.copy(puntiInteresse = puntiAggiornati)
+
+        val convalidatiCount = puntiAggiornati.count { it.convalidato }
+        val totaleTappe = puntiAggiornati.size
+        val tuttiConvalidati = totaleTappe > 0 && convalidatiCount == totaleTappe
+
+        val viaggioAggiornato = if (tuttiConvalidati) {
+            viaggioAttivo.copy(
+                categoria = CategoriaViaggio.CRONOLOGIA,
+                periodo = "Completato • $convalidatiCount/$totaleTappe tappe",
+                puntiInteresse = puntiAggiornati
+            )
+        } else {
+            viaggioAttivo.copy(
+                periodo = "In corso • $convalidatiCount/$totaleTappe tappe",
+                puntiInteresse = puntiAggiornati
+            )
+        }
+
         esplorazioneAttiva = viaggioAggiornato
 
         val index = listaViaggi.indexOfFirst { it.id == viaggioAttivo.id }
         if (index != -1) {
             listaViaggi[index] = viaggioAggiornato
         }
+
+        // TODO: SERVER - Usare i nuovi `expTotali` restituiti dal server nella risposta della convalida foto invece del calcolo locale
+        utenteCorrente?.let { utente ->
+            val utenteAggiornato = utente.copy(expTotali = utente.expTotali + expAssegnati)
+            utenteCorrente = utenteAggiornato
+            authLayer.salvaSessione(utenteAggiornato)
+        }
+    }
+
+    fun annullaEsplorazioneCorrente() {
+        val corrente = esplorazioneAttiva ?: return
+
+        // Se è già in Cronologia, chiude soltanto la schermata di riepilogo
+        if (corrente.categoria == CategoriaViaggio.CRONOLOGIA) {
+            esplorazioneAttiva = null
+            return
+        }
+
+        val convalidatiCount = corrente.puntiInteresse.count { it.convalidato }
+        val totaleTappe = corrente.puntiInteresse.size
+
+        if (convalidatiCount > 0) {
+            // Almeno una tappa convalidata: il viaggio finisce in Cronologia con i progressi salvati
+            val viaggioInCronologia = corrente.copy(
+                categoria = CategoriaViaggio.CRONOLOGIA,
+                periodo = "Interrotto • $convalidatiCount/$totaleTappe tappe"
+            )
+            val index = listaViaggi.indexOfFirst { it.id == corrente.id }
+            if (index != -1) {
+                listaViaggi[index] = viaggioInCronologia
+            } else {
+                listaViaggi.add(0, viaggioInCronologia)
+            }
+        } else {
+            // Nessuna tappa convalidata: eliminazione definitiva
+            listaViaggi.removeAll { it.id == corrente.id }
+        }
+
+        esplorazioneAttiva = null
     }
 }

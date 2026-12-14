@@ -2,9 +2,11 @@ package com.dr3emur.routy.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +25,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Attractions
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.LocationOn
@@ -36,6 +42,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -59,6 +66,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dr3emur.routy.RoutyPetrolio
+import com.dr3emur.routy.RoutyVerdeBosco
+import com.dr3emur.routy.RoutyVerdeMenta
+import com.dr3emur.routy.RoutyVerdeSalvia
+import com.dr3emur.routy.RoutyWavyBackground
+import com.dr3emur.routy.models.CategoriaViaggio
+import com.dr3emur.routy.models.PuntoInteresse
+import com.dr3emur.routy.models.Viaggio
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -69,12 +84,8 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.IconButton
-import com.dr3emur.routy.models.PuntoInteresse
-import com.dr3emur.routy.models.Viaggio
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
+
+private val ColoreExpConvalidato = Color(0xFFE68A00)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,15 +93,19 @@ fun EsplorazioneItinerarioScreen(
     viaggio: Viaggio,
     onChiudiSchermata: () -> Unit,
     onAnnullaEsplorazione: () -> Unit,
-    onApriFotocameraPoi: (PuntoInteresse) -> Unit
+    onApriFotocameraPoi: (PuntoInteresse) -> Unit,
+    onBypassConvalidaPoi: (PuntoInteresse) -> Unit = {}
 ) {
     val punti = viaggio.puntiInteresse
+    val isCronologia = viaggio.categoria == CategoriaViaggio.CRONOLOGIA
+    val convalidatiCount = punti.count { it.convalidato }
+    val expGuadagnatiViaggio = viaggio.expGuadagnati
+
     var poiSelezionato by remember(viaggio.id) {
         mutableStateOf(punti.firstOrNull())
     }
     var mostraConfermaAnnulla by remember { mutableStateOf(false) }
 
-    // Coordinate iniziali (primo POI oppure centro della destinazione)
     val posizioneIniziale = remember(viaggio.id) {
         val primo = punti.firstOrNull()
         when {
@@ -105,7 +120,6 @@ fun EsplorazioneItinerarioScreen(
         position = CameraPosition.fromLatLngZoom(posizioneIniziale, 14.2f)
     }
 
-    // Anima la mappa ogni volta che l'utente seleziona un badge dalla lista
     LaunchedEffect(poiSelezionato) {
         poiSelezionato?.let { poi ->
             cameraPositionState.animate(
@@ -118,23 +132,31 @@ fun EsplorazioneItinerarioScreen(
         }
     }
 
-    // Il tasto Indietro del telefono chiude solo la schermata: il viaggio resta in "In corso"
     BackHandler {
         onChiudiSchermata()
     }
 
-    if (mostraConfermaAnnulla) {
+    if (mostraConfermaAnnulla && !isCronologia) {
+        val haAlmenoUnaConvalida = convalidatiCount > 0
         AlertDialog(
             onDismissRequest = { mostraConfermaAnnulla = false },
             title = {
                 Text(
-                    text = "Eliminare l'esplorazione?",
+                    text = if (haAlmenoUnaConvalida) {
+                        "Terminare e salvare in Cronologia?"
+                    } else {
+                        "Eliminare l'esplorazione?"
+                    },
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "L'itinerario di ${viaggio.destinazione} verrà annullato e rimosso definitivamente anche dalla sezione \"In corso\"."
+                    text = if (haAlmenoUnaConvalida) {
+                        "Hai già convalidato $convalidatiCount su ${punti.size} tappe ($expGuadagnatiViaggio EXP). Annullando ora, l'itinerario di ${viaggio.destinazione} verrà spostato in \"Cronologia\" con i progressi raggiunti."
+                    } else {
+                        "Non hai ancora convalidato nessuna tappa: l'itinerario di ${viaggio.destinazione} verrà eliminato definitivamente."
+                    }
                 )
             },
             confirmButton = {
@@ -145,15 +167,15 @@ fun EsplorazioneItinerarioScreen(
                     }
                 ) {
                     Text(
-                        text = "Sì, elimina",
+                        text = if (haAlmenoUnaConvalida) "Sì, sposta in Cronologia" else "Sì, elimina",
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
+                        color = if (haAlmenoUnaConvalida) RoutyPetrolio else MaterialTheme.colorScheme.error
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { mostraConfermaAnnulla = false }) {
-                    Text("Indietro")
+                    Text("Continua")
                 }
             }
         )
@@ -182,39 +204,60 @@ fun EsplorazioneItinerarioScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${punti.size} punti di interesse",
-                                color = Color.White.copy(alpha = 0.8f),
+                                text = "$convalidatiCount / ${punti.size} tappe convalidate",
+                                color = Color.White.copy(alpha = 0.85f),
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
                     },
                     actions = {
-                        OutlinedButton(
-                            onClick = { mostraConfermaAnnulla = true },
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.75f)),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color.White
-                            ),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                            modifier = Modifier.padding(end = 10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Annulla",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                        if (isCronologia) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = RoutyVerdeSalvia.copy(alpha = 0.24f),
+                                border = BorderStroke(1.dp, RoutyVerdeSalvia.copy(alpha = 0.65f)),
+                                modifier = Modifier.padding(end = 12.dp)
+                            ) {
+                                Text(
+                                    text = if (convalidatiCount == punti.size && punti.isNotEmpty()) {
+                                        "COMPLETATO"
+                                    } else {
+                                        "CRONOLOGIA"
+                                    },
+                                    color = RoutyVerdeMenta,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = { mostraConfermaAnnulla = true },
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.75f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color.White
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(end = 10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Annulla",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = _root_ide_package_.com.dr3emur.routy.RoutyPetrolio)
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = RoutyPetrolio)
                 )
-                HorizontalDivider(thickness = 2.dp, color = _root_ide_package_.com.dr3emur.routy.RoutyVerdeSalvia.copy(alpha = 0.65f))
+                HorizontalDivider(thickness = 2.dp, color = RoutyVerdeSalvia.copy(alpha = 0.65f))
             }
         }
     ) { padding ->
@@ -241,35 +284,75 @@ fun EsplorazioneItinerarioScreen(
                         )
                     }
                 ) {
-                    // Linea che collega i punti nell'ordine dell'itinerario
                     if (punti.size > 1) {
                         Polyline(
                             points = punti.map { LatLng(it.latitudine, it.longitudine) },
-                            color = _root_ide_package_.com.dr3emur.routy.RoutyPetrolio,
+                            color = RoutyPetrolio,
                             width = 8f
                         )
                     }
 
-                    // Marker per ogni punto di interesse
                     punti.forEach { poi ->
                         val isSelezionato = poiSelezionato?.id == poi.id
+                        val markerState = remember(poi.id) {
+                            MarkerState(position = LatLng(poi.latitudine, poi.longitudine))
+                        }
+
                         Marker(
-                            state = MarkerState(position = LatLng(poi.latitudine, poi.longitudine)),
+                            state = markerState,
                             title = "${poi.ordine}. ${poi.nome}",
-                            snippet = poi.categoria,
+                            snippet = if (poi.convalidato) {
+                                "${poi.categoria} • +${poi.expPremio} EXP"
+                            } else {
+                                poi.categoria
+                            },
                             icon = BitmapDescriptorFactory.defaultMarker(
-                                if (isSelezionato) BitmapDescriptorFactory.HUE_AZURE
-                                else BitmapDescriptorFactory.HUE_GREEN
+                                when {
+                                    isSelezionato -> BitmapDescriptorFactory.HUE_AZURE
+                                    poi.convalidato -> BitmapDescriptorFactory.HUE_GREEN
+                                    else -> BitmapDescriptorFactory.HUE_ORANGE
+                                }
                             ),
                             onClick = {
                                 poiSelezionato = poi
-                                false // Mostra comunque la nuvoletta del marker
+                                false
                             }
                         )
                     }
                 }
 
-                // Pillola informativa sovrapposta in basso sulla mappa
+                // Sovraimpressione in alto a destra: visibile solo se gli EXP sono > 0
+                if (expGuadagnatiViaggio > 0) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        border = BorderStroke(1.5.dp, ColoreExpConvalidato.copy(alpha = 0.7f)),
+                        shadowElevation = 4.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Bolt,
+                                contentDescription = null,
+                                tint = ColoreExpConvalidato,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "+$expGuadagnatiViaggio EXP",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFFB45309)
+                            )
+                        }
+                    }
+                }
+
                 poiSelezionato?.let { attivo ->
                     Surface(
                         modifier = Modifier
@@ -277,7 +360,7 @@ fun EsplorazioneItinerarioScreen(
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                        border = BorderStroke(1.dp, _root_ide_package_.com.dr3emur.routy.RoutyPetrolio.copy(alpha = 0.45f)),
+                        border = BorderStroke(1.dp, RoutyPetrolio.copy(alpha = 0.45f)),
                         shadowElevation = 4.dp
                     ) {
                         Row(
@@ -287,7 +370,7 @@ fun EsplorazioneItinerarioScreen(
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
                                 contentDescription = null,
-                                tint = _root_ide_package_.com.dr3emur.routy.RoutyPetrolio,
+                                tint = RoutyPetrolio,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -304,7 +387,7 @@ fun EsplorazioneItinerarioScreen(
             }
 
             // 2. SEZIONE INFERIORE: LISTA STILE BADGE DEI PUNTI DI INTERESSE
-            _root_ide_package_.com.dr3emur.routy.RoutyWavyBackground(
+            RoutyWavyBackground(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.54f)
@@ -320,7 +403,7 @@ fun EsplorazioneItinerarioScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Punti di interesse",
+                            text = if (isCronologia) "Riepilogo tappe" else "Punti di interesse",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -336,16 +419,21 @@ fun EsplorazioneItinerarioScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp)
+                        contentPadding = PaddingValues(bottom = 16.dp)
                     ) {
                         items(punti, key = { it.id }) { poi ->
                             PuntoInteresseBadgeItem(
                                 poi = poi,
                                 isSelezionato = poiSelezionato?.id == poi.id,
+                                isSolaLettura = isCronologia,
                                 onClick = { poiSelezionato = poi },
                                 onScattaFotoClick = {
                                     poiSelezionato = poi
                                     onApriFotocameraPoi(poi)
+                                },
+                                onBypassDebugClick = {
+                                    poiSelezionato = poi
+                                    onBypassConvalidaPoi(poi)
                                 }
                             )
                         }
@@ -356,12 +444,15 @@ fun EsplorazioneItinerarioScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PuntoInteresseBadgeItem(
     poi: PuntoInteresse,
     isSelezionato: Boolean,
+    isSolaLettura: Boolean,
     onClick: () -> Unit,
-    onScattaFotoClick: () -> Unit
+    onScattaFotoClick: () -> Unit,
+    onBypassDebugClick: () -> Unit
 ) {
     val (iconaCategoria, coloreCategoria) = remember(poi.categoria) {
         stileCategoriaPoi(poi.categoria)
@@ -375,7 +466,7 @@ private fun PuntoInteresseBadgeItem(
     val bordoBadge = if (isSelezionato) {
         BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
     } else {
-        BorderStroke(1.dp, com.dr3emur.routy.RoutyVerdeBosco.copy(alpha = 0.28f))
+        BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.28f))
     }
 
     Surface(
@@ -395,7 +486,6 @@ private fun PuntoInteresseBadgeItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Distintivo numerico della tappa
             Box(
                 modifier = Modifier
                     .size(38.dp)
@@ -419,7 +509,6 @@ private fun PuntoInteresseBadgeItem(
                 )
             }
 
-            // Corpo centrale del badge
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -490,44 +579,89 @@ private fun PuntoInteresseBadgeItem(
                 }
             }
 
-            // Pulsante fotocamera (o spunta verde se già convalidato) a destra del badge
-            if (poi.convalidato) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFF2D6A4F)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Tappa convalidata",
-                        tint = Color.White,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp)
-                    )
+            // Colonna a destra: icona stato/fotocamera + punti EXP sotto
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                when {
+                    poi.convalidato -> {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFF2D6A4F)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Tappa convalidata",
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .size(20.dp)
+                            )
+                        }
+                    }
+                    isSolaLettura -> {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Tappa non convalidata",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .size(20.dp)
+                            )
+                        }
+                    }
+                    else -> {
+                        Surface(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .combinedClickable(
+                                    onClick = onScattaFotoClick,
+                                    // TODO: SERVER - Rimuovere onLongClick (bypass di test) quando l'endpoint foto sarà attivo
+                                    onLongClick = onBypassDebugClick
+                                ),
+                            shape = CircleShape,
+                            color = if (isSelezionato) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CameraAlt,
+                                contentDescription = "Fotografa per convalidare tappa",
+                                tint = if (isSelezionato) Color.White else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .size(20.dp)
+                            )
+                        }
+                    }
                 }
-            } else {
-                Surface(
-                    onClick = onScattaFotoClick,
-                    shape = CircleShape,
-                    color = if (isSelezionato) {
-                        MaterialTheme.colorScheme.primary
+
+                // EXP sotto l'icona: grigio prima della convalida, giallo/arancione dopo la convalida
+                Text(
+                    text = "+${poi.expPremio} EXP",
+                    fontSize = 11.sp,
+                    fontWeight = if (poi.convalidato) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    color = if (poi.convalidato) {
+                        ColoreExpConvalidato
                     } else {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CameraAlt,
-                        contentDescription = "Fotografa per convalidare tappa",
-                        tint = if (isSelezionato) Color.White else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp)
-                    )
-                }
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
             }
         }
     }
@@ -539,6 +673,6 @@ private fun stileCategoriaPoi(categoria: String): Pair<ImageVector, Color> {
         "monumenti" -> Icons.Default.AccountBalance to Color(0xFF9A6B2F)
         "natura" -> Icons.Default.Park to Color(0xFF2D6A4F)
         "svago" -> Icons.Default.Attractions to Color(0xFFD97706)
-        else -> Icons.Default.Explore to _root_ide_package_.com.dr3emur.routy.RoutyPetrolio
+        else -> Icons.Default.Explore to RoutyPetrolio
     }
 }

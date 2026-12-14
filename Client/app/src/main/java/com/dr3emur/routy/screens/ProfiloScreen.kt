@@ -90,6 +90,7 @@ import com.dr3emur.routy.RoutyWavyBackground
 import kotlin.collections.chunked
 import kotlin.collections.forEach
 import kotlin.math.roundToInt
+import com.dr3emur.routy.screens.auth.formattaDataDbPerUtente
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -467,7 +468,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Dati personali", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    Text("Data di nascita: ${utente.dataDiNascita}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Data di nascita: ${formattaDataDbPerUtente(utente.dataDiNascita)}", style = MaterialTheme.typography.bodyMedium)
                     Text("Email: ${utente.email}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
