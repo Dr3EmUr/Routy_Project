@@ -89,7 +89,6 @@ app.post("/register", async (req, res) => {
     if (found != null && found != undefined)
         return res.status(409).end() // duplicato
 
-    console.log("non duplicato")
     console.log(reqBody.username)
 
     if (reqBody.password == null
@@ -103,6 +102,10 @@ app.post("/register", async (req, res) => {
     
     const ddnObrobrioGrezzo = reqBody.dataDiNascita as unknown as string
     const dataDiNascita = new Date(ddnObrobrioGrezzo)
+
+    if (isNaN(dataDiNascita.getTime())) // data di nascita non valida
+        return res.status(400).end()
+    
 
     // Potevo trovare un modo più pulito per convertire tra i due modelli? Si. Sticazzi? si.
     const user = { // da implementare metodo di conversione generale

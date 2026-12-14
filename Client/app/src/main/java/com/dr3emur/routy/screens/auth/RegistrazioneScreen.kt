@@ -284,7 +284,8 @@ fun RegistrazioneScreen(
                                     Log.w("RegisterAttempt", Ex.message())
                                     val code = Ex.code()
                                     messaggioErrore = when (code) {
-                                        409 -> "L'utente specificato esiste già (email duplicata)"
+                                        409 -> "L'utente specificato esiste già (email/username duplicato)"
+                                        400 -> "I dati inseriti non erano validi (controlla nome,pw,email o data di nascita)"
                                         else -> "c'è stato un errore"
                                     }
                                     onRegistrationFailure()
