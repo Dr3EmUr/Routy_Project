@@ -1,6 +1,6 @@
 import jwt, { JwtPayload } from "jsonwebtoken"
 import express from "express"
-import { getJWTSecret } from "./env";
+import { getJWTSecret } from "./env.ts";
 import { AuthUserPayload } from "./interfaces/authUserPayload";
 
 /**
@@ -10,7 +10,7 @@ import { AuthUserPayload } from "./interfaces/authUserPayload";
  * @param next il prossimo middleware
  * @returns una risposta http in caso negativo, nulla in caso positivo
  */
-function authenticateToken(
+export function authenticateToken(
 
     req: express.Request, res: express.Response, next: express.NextFunction) {
   const JWT_SECRET = getJWTSecret()

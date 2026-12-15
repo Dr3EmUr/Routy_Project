@@ -34,8 +34,8 @@ model Viaggio {
   Latitudine   Float
   StatoViaggio StatoViaggio
 
-  user         User          @relation(fields: [UserId], references: [UserId])
-  poiViaggi    POI_Viaggio[]
+  User         User          @relation(fields: [UserId], references: [UserId], onDelete: Cascade, map: "Viaggio_User")
+  PoiViaggi    Poi_Viaggio[]
 }
 
 enum StatoViaggio {
@@ -55,24 +55,23 @@ enum Categoria {
 model PuntoDiInteresse {
   PoiId       String        @id
   Nome        String
-  Descrizione String
+  Descrizione String?
   Longitudine Float
   Latitudine  Float
   ExpBase     Float
   Indirizzo   String
   Categoria   Categoria
-
-  poiViaggi   POI_Viaggio[]
+  poi_Viaggi   Poi_Viaggio[]
 }
 
-model POI_Viaggio {
-  POI_ViaggioId    Int              @id @default(autoincrement())
-  PoiId            String
-  ViaggioId        Int
-  Validato         Boolean          @default(false)
+model Poi_Viaggio {
+  PoiId     String
+  ViaggioId Int
+  Validato  Boolean @default(false)
+  PuntoDiInteresse       PuntoDiInteresse     @relation(fields: [PoiId], references: [PoiId], onDelete: Cascade)
+  Viaggio   Viaggio @relation(fields: [ViaggioId], references: [ViaggioId], onDelete: Cascade, onUpdate: NoAction)
 
-  puntoDiInteresse PuntoDiInteresse @relation(fields: [PoiId], references: [PoiId])
-  viaggio          Viaggio          @relation(fields: [ViaggioId], references: [ViaggioId])
+  @@id([PoiId, ViaggioId])
 }
 
 model Badge {

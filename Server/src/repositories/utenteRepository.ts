@@ -112,16 +112,16 @@ export async function eliminaUtente(idUtente: number) {
 
 // 2. Visualizza tutti i POI collegati ai viaggi di un utente
 export async function visualizzaPOIUtenteTotali(idUtente: number) {
-  return await prisma.pOI_Viaggio.findMany({
+  return await prisma.poi_Viaggio.findMany({
     where: {
-      viaggio: {
+      Viaggio: {
         UserId: idUtente,
       },
       // Se vuoi restituire solo i POI già convalidati, decommenta la riga sotto:
       // Validato: true,
     },
     include: {
-      puntoDiInteresse: true,
+      PuntoDiInteresse: true,
     },
   });
 }

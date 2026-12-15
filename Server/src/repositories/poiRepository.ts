@@ -35,7 +35,7 @@ function calcolaDistanzaKm(
 }
 
 // ============================================================================
-// 1. FUNZIONI BASE (CRUD PuntoDiInteresse & Gestione Tappe in POI_Viaggio)
+// 1. FUNZIONI BASE (CRUD PuntoDiInteresse & Gestione Tappe in Poi_Viaggio)
 // ============================================================================
 
 // Crea un nuovo Punto di Interesse nel database (PoiId è String)
@@ -90,7 +90,7 @@ export async function eliminaPOI(poiId: string) {
 
 // Aggiunge un POI come tappa di un viaggio (Validato parte a false di default)
 export async function aggiungiPOIAViaggio(viaggioId: number, poiId: string) {
-  return await prisma.pOI_Viaggio.create({
+  return await prisma.poi_Viaggio.create({
     data: {
       ViaggioId: viaggioId,
       PoiId: poiId,
@@ -98,16 +98,19 @@ export async function aggiungiPOIAViaggio(viaggioId: number, poiId: string) {
   });
 }
 
-// Rimuove una tappa tramite la sua PK POI_ViaggioId
-export async function rimuoviTappaById(poiViaggioId: number) {
-  return await prisma.pOI_Viaggio.delete({
-    where: { POI_ViaggioId: poiViaggioId },
+// Rimuove una tappa tramite la sua PK Poi_ViaggioId
+export async function rimuoviTappaById(poiId: string, viaggioId: number) {
+  return await prisma.poi_Viaggio.delete({
+    where: { PoiId_ViaggioId :
+      {PoiId : poiId,
+      ViaggioId : viaggioId}
+    }
   });
 }
 
 // Rimuove un POI da un viaggio tramite coppia (ViaggioId, PoiId)
 export async function rimuoviPOIDaViaggio(viaggioId: number, poiId: string) {
-  return await prisma.pOI_Viaggio.deleteMany({
+  return await prisma.poi_Viaggio.deleteMany({
     where: {
       ViaggioId: viaggioId,
       PoiId: poiId,
@@ -117,10 +120,10 @@ export async function rimuoviPOIDaViaggio(viaggioId: number, poiId: string) {
 
 // Restituisce tutte le tappe (POI) di un viaggio con il relativo stato Validato
 export async function getPOIDiUnViaggio(viaggioId: number) {
-  return await prisma.pOI_Viaggio.findMany({
+  return await prisma.poi_Viaggio.findMany({
     where: { ViaggioId: viaggioId },
     include: {
-      puntoDiInteresse: true,
+      PuntoDiInteresse: true,
     },
   });
 }
@@ -130,23 +133,27 @@ export async function getPOIDiUnViaggio(viaggioId: number) {
 // ============================================================================
 
 /**
- * Convalida una tappa (usando POI_ViaggioId) e accredita gli ExpBase all'utente
+ * Convalida una tappa (usando Poi_ViaggioId) e accredita gli ExpBase all'utente
  * in un'unica transazione atomica.
  */
 export async function convalidaTappaEAggiornaXP(
   userId: number,
-  poiViaggioId: number
+  poiId: string,
+  viaggioId: number
 ) {
   return await prisma.$transaction(async (tx) => {
-    const tappa = await tx.pOI_Viaggio.findUnique({
-      where: { POI_ViaggioId: poiViaggioId },
+    const tappa = await tx.poi_Viaggio.findUnique({
+      where: { PoiId_ViaggioId: {
+        PoiId: poiId,
+        ViaggioId: viaggioId
+      } },
       include: {
-        puntoDiInteresse: true,
-        viaggio: { select: { UserId: true } },
+        PuntoDiInteresse: true,
+        Viaggio: { select: { UserId: true } },
       },
     });
 
-    if (!tappa || tappa.viaggio.UserId !== userId) {
+    if (!tappa || tappa.Viaggio.UserId !== userId) {
       throw new Error("Tappa non trovata per questo utente.");
     }
 
@@ -154,12 +161,15 @@ export async function convalidaTappaEAggiornaXP(
       throw new Error("Questa tappa è già stata convalidata.");
     }
 
-    await tx.pOI_Viaggio.update({
-      where: { POI_ViaggioId: poiViaggioId },
+    await tx.poi_Viaggio.update({
+      where: { PoiId_ViaggioId: {
+        PoiId: poiId,
+        ViaggioId: viaggioId
+      } },
       data: { Validato: true },
     });
 
-    const puntiGuadagnati = tappa.puntoDiInteresse.ExpBase;
+    const puntiGuadagnati = tappa.PuntoDiInteresse.ExpBase;
 
     const utenteAggiornato = await tx.user.update({
       where: { UserId: userId },
@@ -174,7 +184,7 @@ export async function convalidaTappaEAggiornaXP(
     });
 
     return {
-      poiValidato: tappa.puntoDiInteresse.Nome,
+      poiValidato: tappa.PuntoDiInteresse.Nome,
       xpGuadagnati: puntiGuadagnati,
       nuoviXpTotali: utenteAggiornato.expTotali,
     };
@@ -247,7 +257,7 @@ export async function consigliaPOIPerUtente(
     throw new Error("Utente non trovato.");
   }
 
-  const tappeConvalidate = await prisma.pOI_Viaggio.findMany({
+  const tappeConvalidate = await prisma.poi_Viaggio.findMany({
     where: {
       Validato: true,
       viaggio: { UserId: userId },
@@ -306,12 +316,13 @@ export async function consigliaPOIPerUtente(
  * Riepilogo statistico dei POI dell'utente (tappe validate, da completare, XP e suddivisione per Categoria).
  */
 export async function getStatistichePOIUtente(userId: number) {
-  const tappe = await prisma.pOI_Viaggio.findMany({
+
+  const tappe = await prisma.poi_Viaggio.findMany({
     where: {
-      viaggio: { UserId: userId },
+      Viaggio: { UserId: userId },
     },
     include: {
-      puntoDiInteresse: {
+      PuntoDiInteresse: {
         select: { Categoria: true, ExpBase: true },
       },
     },
@@ -331,8 +342,8 @@ export async function getStatistichePOIUtente(userId: number) {
   for (const t of tappe) {
     if (t.Validato) {
       validate++;
-      xpDaPOI += t.puntoDiInteresse.ExpBase;
-      perCategoria[t.puntoDiInteresse.Categoria]++;
+      xpDaPOI += t.PuntoDiInteresse.ExpBase;
+      perCategoria[t.PuntoDiInteresse.Categoria]++;
     } else {
       daValidare++;
     }
