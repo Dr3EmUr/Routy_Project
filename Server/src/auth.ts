@@ -1,6 +1,6 @@
 import jwt, { JwtPayload } from "jsonwebtoken"
 import express from "express"
-import { getJWTSecret } from "./env";
+import { getJWTSecret } from "./env.ts";
 import { AuthUserPayload } from "./interfaces/authUserPayload";
 
 /**

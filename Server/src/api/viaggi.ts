@@ -10,7 +10,7 @@ import { ValidazioneAiResponse } from "../types/ValidazioneAiResponse.ts";
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {
-        callback(null,"/uploads")
+        callback(null,"./uploads")
     },
 })
 
@@ -24,14 +24,30 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
     const foto = req.file
 
     if (foto == null)
-        return res.status(400).send({error : "foto non trovata"}) // foto non trovata / nulla
+        return res.status(400).send({ error: "foto non trovata" }) // foto non trovata / nulla
+
+    const imgPath = foto.path
+    console.log(imgPath)
+
+    // Dopo aver risposto al client eliminiamo il file temporaneo per evitare spreco di spazio su disco
+    res.on("finish", () => {
+    fs.unlink(imgPath, (Ex) => {
+        if (Ex && Ex.code !== "ENOENT") {
+        console.warn("ATTENZIONE: Non è stato possibile eliminare un file temporaneo", Ex);
+        }
+    });
+    });
+
+    
+    if (!reqBody.poiId)
+        return res.status(400).send({ error: "poiId non valido" }) // poiId non valido / nullo
 
     const poi = await prisma.poi.findFirst({
         where: {
             PoiId : reqBody.poiId
         }
     })
-
+    
     if (poi == null)
         return res.status(404).send({error : "POI non trovato"}) // POI non trovato / non valido
 
@@ -68,6 +84,9 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
 
     if (poi_viaggio == null)
         return res.status(404).send({ error: "non è stato trovato il viaggio/punto di interesse sul tuo account" })
+
+    if (poi_viaggio.Validato == true)
+        return res.status(403).send({ error: "Il POI è già stato validato" })
     
     const nomePosto = poi.Nome
 
@@ -78,21 +97,17 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
     ${nomePosto} ma potrebbe indicare che io non mi trovi effettivamente a ${nomePosto} 
     (foto ad una stampa o ad uno schermo)`
 
-    const path = foto.destination + "/" + foto.filename
-
     let esitoAi : GoogleGenAIInteraction
     try
     {
-        esitoAi = await sendGeminiImage(prompt, path)
-        console.log(esitoAi.output_text)
+        esitoAi = await sendGeminiImage(prompt, imgPath)
     }
     catch (Ex)
     {
-        console.log(Ex)
+        console.warn(Ex)
         return res.status(503).send({error : "Errore AI durante la validazione"}) // La chiamata all'API di Gemini non ha avuto successo
     }
 
-    console.log(esitoAi.output_text)
     const valido = (esitoAi.output_text == "si")
 
     if (!valido)
@@ -112,7 +127,7 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
 
     if (!updatedPoi_Viaggio)
         return res.status(404).send({ error: "Non è stato possibile validare il punto di interesse" })
-        
+
     const resPayload : ValidazioneAiResponse = {
         valido : valido
     }
