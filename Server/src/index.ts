@@ -1,8 +1,8 @@
 import express, { Router } from "express"  
 import { prisma } from "./db.ts";
 import { getServerPort } from "./env.ts";
-import { authRouter } from "./api/auth.ts";
-import { viaggiRouter } from "./api/viaggi.ts";
+import { authRouter } from "./api/authController.ts";
+import { viaggiRouter } from "./api/viaggiController.ts";
 
 const app = express()
 const port = getServerPort();

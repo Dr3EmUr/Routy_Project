@@ -2,11 +2,12 @@ import { response, Router } from "express";
 import multer from "multer";
 import { ValidazioneAiRequest } from "../types/ValidazioneAiRequest.ts";
 import fs from "node:fs"
-import { sendGeminiImage } from "../externalServices.ts";
+import { SearchNearby, sendGeminiImage } from "../externalServices.ts";
 import { GoogleGenAIInteraction } from "@google/genai";
 import { prisma } from "../db.ts";
 import { authenticateToken } from "../auth.ts";
 import { ValidazioneAiResponse } from "../types/ValidazioneAiResponse.ts";
+import { CreaItinerarioRequest } from "../types/CreaItinerarioRequest.ts";
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {
@@ -157,3 +158,10 @@ function haversineDistanceKM(lat1Deg : number, lon1Deg : number, lat2Deg : numbe
     const d = R * c;
     return d; // distance in km
 }
+
+viaggiRouter.post("/creaItinerario", authenticateToken, (req,res) => {
+    const reqBody : CreaItinerarioRequest = req.body
+
+    SearchNearby(reqBody.longitudine,reqBody.latitudine,reqBody.raggioRicerca,reqBody.numeroLuoghi,)
+
+})
