@@ -15,7 +15,7 @@ export interface CreaPOIData {
 }
 
 // Funzione di supporto per calcolare la distanza in km tra due coordinate GPS (Haversine)
-function calcolaDistanzaKm(
+export function calcolaDistanzaKm(
   lat1: number,
   lon1: number,
   lat2: number,
@@ -142,32 +142,18 @@ export async function convalidaTappaEAggiornaXP(
   viaggioId: number
 ) {
   return await prisma.$transaction(async (tx) => {
-    const tappa = await tx.poi_Viaggio.findUnique({
-      where: { PoiId_ViaggioId: {
-        PoiId: poiId,
-        ViaggioId: viaggioId
-      } },
-      include: {
-        PuntoDiInteresse: true,
-        Viaggio: { select: { UserId: true } },
-      },
-    });
 
-    if (!tappa || tappa.Viaggio.UserId !== userId) {
-      throw new Error("Tappa non trovata per questo utente.");
-    }
-
-    if (tappa.Validato) {
-      throw new Error("Questa tappa è già stata convalidata.");
-    }
-
-    await tx.poi_Viaggio.update({
+    const tappa = await tx.poi_Viaggio.update({
       where: { PoiId_ViaggioId: {
         PoiId: poiId,
         ViaggioId: viaggioId
       } },
       data: { Validato: true },
+      include : {PuntoDiInteresse : true}
     });
+
+    if (!tappa)
+      throw Error("Tappa non trovata")
 
     const puntiGuadagnati = tappa.PuntoDiInteresse.ExpBase;
 
@@ -182,6 +168,9 @@ export async function convalidaTappaEAggiornaXP(
         expTotali: true,
       },
     });
+
+    if (!utenteAggiornato)
+      throw Error("Non siamo riusciti ad aggiornare l'xp dell'utente")
 
     return {
       poiValidato: tappa.PuntoDiInteresse.Nome,
@@ -266,7 +255,9 @@ export async function consigliaPOIPerUtente(
   });
 
   const idsGiaVisitati: string[] = tappeConvalidate.map((t) => t.PoiId);
-
+  // PER FRANCESCO: Ricordati, non abbiamo tutti i punti di interesse sul database, sarebbe uno
+  // spreco, con un singolo utente la seguente chiamata a prisma restituirebbe sempre un array vuoto,
+  // piuttosto andrebbe usata la chiamata a searchNearby (o searchText, che ora non abbiamo)
   const poiDisponibili = await prisma.puntoDiInteresse.findMany({
     where: {
       PoiId: { notIn: idsGiaVisitati },

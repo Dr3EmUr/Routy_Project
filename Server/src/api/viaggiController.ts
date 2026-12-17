@@ -8,6 +8,7 @@ import { prisma } from "../db.ts";
 import { authenticateToken } from "../auth.ts";
 import { ValidazioneAiResponse } from "../types/ValidazioneAiResponse.ts";
 import { CreaItinerarioRequest } from "../types/CreaItinerarioRequest.ts";
+import { calcolaDistanzaKm, convalidaTappaEAggiornaXP } from "../repositories/poiRepository.ts";
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {
@@ -55,12 +56,17 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
     const longUtente = reqBody.longitudine
     const latUtente = reqBody.latitudine
 
-    const distanzaUtentePoi = haversineDistanceKM(latUtente, longUtente, poi.Latitudine, poi.Longitudine) // distanza tra l'utente ed il POI in km
+    const distanzaUtentePoi = calcolaDistanzaKm(latUtente, longUtente, poi.Latitudine, poi.Longitudine) // distanza tra l'utente ed il POI in km
     
     if (distanzaUtentePoi >= massimaDistanzaUtentePOI)
         return res.status(403).send({error : "Distanza massima superata"})
     
     const userId = req.user?.userId
+
+    if (!userId)
+        return res.status(401).end() // unauthorized (probabilmente ridondante a causa di authenticateToken ma non si sa mai)
+
+    // L'informazione di validazione è sul poi_viaggio, quindi lo estraiamo per verificare se esiste
     const poi_viaggio = await prisma.poi_Viaggio.findFirst({
         where: {
             PoiId: poi.PoiId,
@@ -114,20 +120,16 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
     if (!valido)
         return res.status(403).send({ error: "La validazione ha avuto esito negativo" })
 
-    const updatedPoi_Viaggio = await prisma.poi_Viaggio.update({
-        where: {
-            PoiId_ViaggioId: {
-                PoiId: poi_viaggio.PoiId,
-                ViaggioId: poi_viaggio.ViaggioId
-            }
-        },
-        data: {
-            Validato : true
-        }
-    })
-
-    if (!updatedPoi_Viaggio)
-        return res.status(404).send({ error: "Non è stato possibile validare il punto di interesse" })
+    try
+    {
+        convalidaTappaEAggiornaXP(userId,poi_viaggio.PoiId,poi_viaggio.ViaggioId)
+    }
+    catch (Ex)
+    {
+        console.warn("Errore nell'aggiornamento dell'utente e della tappa")
+        console.warn(Ex)
+        return res.status(500).end()
+    }
 
     const resPayload : ValidazioneAiResponse = {
         valido : valido
@@ -135,29 +137,6 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
         
     return res.json(resPayload)
 })
-
-function haversineDistanceKM(lat1Deg : number, lon1Deg : number, lat2Deg : number, lon2Deg: number) {
-    function toRad(degree : number) {
-        return degree * Math.PI / 180;
-    }
-    
-    const lat1 = toRad(lat1Deg);
-    const lon1 = toRad(lon1Deg);
-    const lat2 = toRad(lat2Deg);
-    const lon2 = toRad(lon2Deg);
-    
-    const { sin, cos, sqrt, atan2 } = Math;
-    
-    const R = 6371; // earth radius in km 
-    const dLat = lat2 - lat1;
-    const dLon = lon2 - lon1;
-    const a = sin(dLat / 2) * sin(dLat / 2)
-            + cos(lat1) * cos(lat2)
-            * sin(dLon / 2) * sin(dLon / 2);
-    const c = 2 * atan2(sqrt(a), sqrt(1 - a)); 
-    const d = R * c;
-    return d; // distance in km
-}
 
 viaggiRouter.post("/creaItinerario", authenticateToken, (req,res) => {
     const reqBody : CreaItinerarioRequest = req.body
