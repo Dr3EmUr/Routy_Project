@@ -263,6 +263,7 @@ export async function consigliaPOIPerUtente(
   const poiDisponibili = await prisma.puntoDiInteresse.findMany({
     where: {
       PoiId: { notIn: idsGiaVisitati },
+      // andrebbe limitata (non è saggio estrarre quasi tutto il db con una query)
     },
   });
 
@@ -293,7 +294,7 @@ export async function consigliaPOIPerUtente(
         affinita,
         distanzaKm,
       };
-    })
+    })// quest'algoritmo rischia di far ritornare solo il tipo più predominante
     .sort((a, b) => {
       if (b.affinita !== a.affinita) return b.affinita - a.affinita;
       if (a.distanzaKm !== null && b.distanzaKm !== null) {
