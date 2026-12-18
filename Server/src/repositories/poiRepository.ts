@@ -1,8 +1,7 @@
 import { prisma } from '../db.ts';
-import { Categoria } from '../generated/prisma/client'; // sostituisci con il nome del tuo file
-import bcrypt from "bcrypt"; // oppure la funzione di hashing che usi già in auth.ts
+import { Categoria, StatoViaggio } from '../generated/prisma/client.ts'; 
 import { GoogleMapsData } from '../types/GoogleMapsData.ts';
-import { DatiConCategoria } from '../api/viaggiController.ts';
+import { CreaItinerarioRequest } from '../types/CreaItinerarioRequest.ts';
 
 
 export interface CreaPOIData {
@@ -354,16 +353,29 @@ export async function getStatistichePOIUtente(userId: number) {
   };
 }
 
-export async function inizializzaViaggio(userId: number, data: DatiConCategoria[])
+export async function inizializzaViaggio(userId : number, request: CreaItinerarioRequest, data: GoogleMapsData[])
 {
-  for (let i = 0; i < data.length; i++)
-  {
-    const categoria = data[i].categoria
-    const currentCategoryData = data[i].data
-    
-    for(let j = 0; j < data.length; j++)
+  return await prisma.$transaction(async (tx) => {
+    const viaggio = await tx.viaggio.create({
+      data: {
+        Destinazione: request.destinazione,
+        Paese: request.paese,
+        UserId: userId,
+        Longitudine: request.longitudine,
+        Latitudine: request.latitudine,
+        StatoViaggio: StatoViaggio.InCorso
+      }
+    })
+
+    if (!viaggio)
+      throw new Error("Non siamo riusciti a creare un viaggio")
+
+    for (let i = 0; i < data.length; i++)
     {
-      const currentPlaceData = currentCategoryData[j]
+      const currentPlaceData = data[i]
+      const categoria = currentPlaceData.category
+      
+      
       const expBase = 50 // per ora è un valore hardcoded
       const poiData: CreaPOIData = {
         PoiId: currentPlaceData.id,
@@ -376,9 +388,26 @@ export async function inizializzaViaggio(userId: number, data: DatiConCategoria[
         Categoria: categoria
       }
 
-      await creaPOI(poiData)
+      const poi = await tx.puntoDiInteresse.upsert({
+        where: {
+          PoiId: poiData.PoiId
+        },
+        create: poiData,
+        update: poiData,
+      });
+
+      if (!poi)
+        throw new Error("Non siamo riusciti a creare un poi")
+
+      const poi_viaggio = await tx.poi_Viaggio.create({
+        data: {
+          PoiId: poi.PoiId,
+          ViaggioId: viaggio.ViaggioId
+        }
+      })
+
+      if (!poi_viaggio)
+        throw new Error("Non siamo riusciti a creare un poi_viaggio")
     }
-    
-  }
-  
+  })
 }

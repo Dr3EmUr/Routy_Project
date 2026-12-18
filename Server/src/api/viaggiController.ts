@@ -157,7 +157,6 @@ viaggiRouter.post("/creaItinerario", authenticateToken, async (req, res) => {
         return res.status(404).send("L'utente con cui sei registrato non esiste")
 
     const numLuoghi = calculateNumPlacesByCategory(userData, reqBody.numeroLuoghi)
-    
     const promises: Promise<Response>[] = []
     for (let i = 0; i < numLuoghi.length; i++) {
         const categoryTags = getCategoryTags(numLuoghi[i].categoria)
@@ -165,33 +164,47 @@ viaggiRouter.post("/creaItinerario", authenticateToken, async (req, res) => {
     }
 
     const responses = await Promise.all(promises)
-    responses.forEach(async (x) => {
-
-        if (!x.ok)
-            return res.status(500).send("C'è stato un errore nel chiamare le API di maps")
-    })
-    
-    const datiConCategoria : DatiConCategoria[] = [] 
     for (let i = 0; i < responses.length; i++)
     {
         const x = responses[i]
-        const data: GoogleMapsData[] = await x.json()
+
+        if (!x.ok)
+            return res.status(500).send("C'è stato un errore nel chiamare le API di maps")
+    }
+    
+    let numLuoghiTrovati = 0
+    let googleMapsData : GoogleMapsData[] = [] 
+    for (let i = 0; i < responses.length; i++)
+    {
+        const x = responses[i]
+        let data: {places : GoogleMapsData[]} | undefined | null = await x.json()
+        if (!data || !data.places || numLuoghi[i].nLuoghi == 0)
+            continue
+        
         const categoria = numLuoghi[i].categoria
-        datiConCategoria[i] = {data,categoria}
+        data.places?.forEach(x => x.category = categoria)
+        googleMapsData = googleMapsData.concat(data.places)
+        numLuoghiTrovati += data?.places?.length
     }
 
-    console.log(datiConCategoria)
-    // da finire questa funzione con eventuali controlli nel caso fallisca
-    inizializzaViaggio(userData.UserId,datiConCategoria)
-    return res.json(datiConCategoria)
+    if (numLuoghiTrovati == 0)
+        return res.status(404).send("Non abbiamo trovato luoghi pertinenti!")
+
+    
+    try
+    {
+        await inizializzaViaggio(userData.UserId, reqBody, googleMapsData)
+    }
+    catch(Ex)
+    {
+        console.warn(Ex)
+        return res.status(500).send("C'è stato un problema nel salvare il viaggio!")
+    }
+    
+    return res.json(googleMapsData)
     
 
 })
-
-export type DatiConCategoria = {
-    data: GoogleMapsData[],
-    categoria: Categoria
-}
 
 function getCategoryTags(category : Categoria)
 {

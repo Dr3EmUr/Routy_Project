@@ -30,6 +30,7 @@ export function calculateNumPlacesByCategory(userData : User, numLuoghi : number
         nLuoghi[i] = nLuogoBase
         nLuoghiTot += nLuoghi[i]
     }
+    
 
     // Sicuramente ci sarà un numero finito di luoghi mancanti. Scorriamo in ordine l'array dei luoghi per categoria
     // e gli aggiungiamo un luogo finchè non avremo abbastanza luoghi da soddisfare la richiesta
