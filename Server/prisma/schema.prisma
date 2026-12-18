@@ -48,7 +48,7 @@ enum StatoViaggio {
 enum Categoria {
   Musei
   Svago
-  Cultura
+  Monumenti
   Natura
 }
 

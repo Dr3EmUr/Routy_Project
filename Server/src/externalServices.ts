@@ -52,7 +52,7 @@ export function SearchNearby(
 )
 {
     const body = {
-        "includedTypes": includedTypes,
+        "includedPrimaryTypes": includedTypes,
         "maxResultCount": maxResultCount,
         "locationRestriction": {
             "circle": {

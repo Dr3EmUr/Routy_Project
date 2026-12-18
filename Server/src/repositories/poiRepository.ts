@@ -270,7 +270,7 @@ export async function consigliaPOIPerUtente(
   const pesiCategoria: Record<Categoria, number> = {
     Musei: utente.musei,
     Svago: utente.svago,
-    Cultura: utente.monumenti,
+    Monumenti: utente.monumenti,
     Natura: utente.natura,
   };
 
@@ -325,7 +325,7 @@ export async function getStatistichePOIUtente(userId: number) {
   const perCategoria: Record<Categoria, number> = {
     Musei: 0,
     Svago: 0,
-    Cultura: 0,
+    Monumenti: 0,
     Natura: 0,
   };
 

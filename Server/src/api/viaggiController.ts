@@ -9,6 +9,9 @@ import { authenticateToken } from "../auth.ts";
 import { ValidazioneAiResponse } from "../types/ValidazioneAiResponse.ts";
 import { CreaItinerarioRequest } from "../types/CreaItinerarioRequest.ts";
 import { calcolaDistanzaKm, convalidaTappaEAggiornaXP } from "../repositories/poiRepository.ts";
+import { getUtenteById, numTotaleViaggi } from "../repositories/utenteRepository.ts";
+import { Categoria, User } from "../generated/prisma/client.ts";
+import { calculateNumPlacesByCategory } from "../logic/calculateNumPlacesByCategory.ts";
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {
@@ -138,9 +141,23 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
     return res.json(resPayload)
 })
 
-viaggiRouter.post("/creaItinerario", authenticateToken, (req,res) => {
-    const reqBody : CreaItinerarioRequest = req.body
+// ATTENZIONE: Siccome la questione diventerebbe un po' più complessa (cosa faccio se tutti i luoghi intorno a me sono stati già validati?)
+// per ora restituisce anche luoghi che l'utente ha già validato, definito questo dettaglio andrà modificato in base alle nuove specifiche
+viaggiRouter.post("/creaItinerario", authenticateToken, async (req,res) => {
+    const reqBody: CreaItinerarioRequest = req.body
+    
+    const reqUser = req.user
+    if (!reqUser)
+        return res.status(401).send("Non sei autenticato correttamente")
 
-    SearchNearby(reqBody.longitudine,reqBody.latitudine,reqBody.raggioRicerca,reqBody.numeroLuoghi,)
+    const userData = await getUtenteById(reqUser.userId)
+    if (userData == null)
+        return res.status(404).send("L'utente con cui sei registrato non esiste")
+
+    const numLuoghi = calculateNumPlacesByCategory(userData, reqBody.numeroLuoghi)
+    console.log(numLuoghi)
+    return res.json(numLuoghi)
+
+    //SearchNearby(reqBody.longitudine,reqBody.latitudine,reqBody.raggioRicerca,reqBody.numeroLuoghi,)
 
 })

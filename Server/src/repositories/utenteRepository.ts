@@ -50,19 +50,6 @@ export async function getUtentiByMinExp (minExp : number) {
 export async function getUtenteById(id: number) {
   return await prisma.user.findUnique({
     where: { UserId: id },
-    select: {
-      UserId: true,
-      Username: true,
-      Email: true,
-      Nome: true,
-      Cognome: true,
-      DataDiNascita: true,
-      musei: true,
-      monumenti: true,
-      natura: true,
-      svago: true,
-      expTotali: true,
-    },
   });
 }
 
