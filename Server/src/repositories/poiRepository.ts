@@ -1,6 +1,8 @@
 import { prisma } from '../db.ts';
 import { Categoria } from '../generated/prisma/client'; // sostituisci con il nome del tuo file
 import bcrypt from "bcrypt"; // oppure la funzione di hashing che usi già in auth.ts
+import { GoogleMapsData } from '../types/GoogleMapsData.ts';
+import { DatiConCategoria } from '../api/viaggiController.ts';
 
 
 export interface CreaPOIData {
@@ -350,4 +352,33 @@ export async function getStatistichePOIUtente(userId: number) {
     xpGuadagnatiDaPOI: xpDaPOI,
     validatePerCategoria: perCategoria,
   };
+}
+
+export async function inizializzaViaggio(userId: number, data: DatiConCategoria[])
+{
+  for (let i = 0; i < data.length; i++)
+  {
+    const categoria = data[i].categoria
+    const currentCategoryData = data[i].data
+    
+    for(let j = 0; j < data.length; j++)
+    {
+      const currentPlaceData = currentCategoryData[j]
+      const expBase = 50 // per ora è un valore hardcoded
+      const poiData: CreaPOIData = {
+        PoiId: currentPlaceData.id,
+        Nome: currentPlaceData.displayName.text,
+        Descrizione: currentPlaceData.displayName.text, // idk maps non mi restituisce la descrizione anche se specificato
+        Longitudine: currentPlaceData.location.longitude,
+        Latitudine: currentPlaceData.location.latitude,
+        ExpBase: expBase,
+        Indirizzo: currentPlaceData.formattedAddress,
+        Categoria: categoria
+      }
+
+      await creaPOI(poiData)
+    }
+    
+  }
+  
 }

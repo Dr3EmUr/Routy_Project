@@ -8,10 +8,11 @@ import { prisma } from "../db.ts";
 import { authenticateToken } from "../auth.ts";
 import { ValidazioneAiResponse } from "../types/ValidazioneAiResponse.ts";
 import { CreaItinerarioRequest } from "../types/CreaItinerarioRequest.ts";
-import { calcolaDistanzaKm, convalidaTappaEAggiornaXP } from "../repositories/poiRepository.ts";
+import { calcolaDistanzaKm, convalidaTappaEAggiornaXP, inizializzaViaggio } from "../repositories/poiRepository.ts";
 import { getUtenteById, numTotaleViaggi } from "../repositories/utenteRepository.ts";
 import { Categoria, User } from "../generated/prisma/client.ts";
 import { calculateNumPlacesByCategory } from "../logic/calculateNumPlacesByCategory.ts";
+import { GoogleMapsData } from "../types/GoogleMapsData.ts";
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {
@@ -23,6 +24,7 @@ const upload = multer({ storage: storage })
 
 export const viaggiRouter = Router()
 export const massimaDistanzaUtentePOI = 0.3 // massima distanza tra l'utente ed il POI espressa in km
+export const mapsFieldMask = "places.id,places.displayName,places.formattedAddress,places.location,places.editorialSummary"
 
 viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, async (req, res) => {
     const reqBody: ValidazioneAiRequest = req.body
@@ -143,7 +145,7 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
 
 // ATTENZIONE: Siccome la questione diventerebbe un po' più complessa (cosa faccio se tutti i luoghi intorno a me sono stati già validati?)
 // per ora restituisce anche luoghi che l'utente ha già validato, definito questo dettaglio andrà modificato in base alle nuove specifiche
-viaggiRouter.post("/creaItinerario", authenticateToken, async (req,res) => {
+viaggiRouter.post("/creaItinerario", authenticateToken, async (req, res) => {
     const reqBody: CreaItinerarioRequest = req.body
     
     const reqUser = req.user
@@ -155,9 +157,56 @@ viaggiRouter.post("/creaItinerario", authenticateToken, async (req,res) => {
         return res.status(404).send("L'utente con cui sei registrato non esiste")
 
     const numLuoghi = calculateNumPlacesByCategory(userData, reqBody.numeroLuoghi)
-    console.log(numLuoghi)
-    return res.json(numLuoghi)
+    
+    const promises: Promise<Response>[] = []
+    for (let i = 0; i < numLuoghi.length; i++) {
+        const categoryTags = getCategoryTags(numLuoghi[i].categoria)
+        promises[i] = SearchNearby(reqBody.longitudine, reqBody.latitudine, reqBody.raggioRicerca, numLuoghi[i].nLuoghi, categoryTags, mapsFieldMask)
+    }
 
-    //SearchNearby(reqBody.longitudine,reqBody.latitudine,reqBody.raggioRicerca,reqBody.numeroLuoghi,)
+    const responses = await Promise.all(promises)
+    responses.forEach(async (x) => {
+
+        if (!x.ok)
+            return res.status(500).send("C'è stato un errore nel chiamare le API di maps")
+    })
+    
+    const datiConCategoria : DatiConCategoria[] = [] 
+    for (let i = 0; i < responses.length; i++)
+    {
+        const x = responses[i]
+        const data: GoogleMapsData[] = await x.json()
+        const categoria = numLuoghi[i].categoria
+        datiConCategoria[i] = {data,categoria}
+    }
+
+    console.log(datiConCategoria)
+    // da finire questa funzione con eventuali controlli nel caso fallisca
+    inizializzaViaggio(userData.UserId,datiConCategoria)
+    return res.json(datiConCategoria)
+    
 
 })
+
+export type DatiConCategoria = {
+    data: GoogleMapsData[],
+    categoria: Categoria
+}
+
+function getCategoryTags(category : Categoria)
+{
+    // per ora, per semplicità teniamo tutto hardcoded, se ce n'è bisogno c'è spazio per spostare questi dati sul DB
+    switch (category)
+    {
+        case Categoria.Monumenti :
+            return ["historical_place", "cultural_landmark","monument", "castle"]
+        case Categoria.Musei :
+            return ["museum", "art_gallery","performing_arts_theater"]
+        case Categoria.Svago :
+            return ["tourist_attraction", "observation_deck", "botanical_garden", "zoo", "amusement_park", "water_park", "planetarium"]
+        case Categoria.Natura :
+            return ["park", "national_park", "state_park", "hiking_area", "beach", "campground"]
+        default : return [""]
+    }
+    
+}
