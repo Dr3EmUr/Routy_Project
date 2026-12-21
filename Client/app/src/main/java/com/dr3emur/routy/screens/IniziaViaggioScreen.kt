@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.models.AreaRicercaNearby
 import com.dr3emur.routy.models.PuntoInteresse
@@ -69,6 +70,7 @@ import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.calcolaAreaDaViewport
 import com.dr3emur.routy.ottieniMapsApiKeyDaManifest
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.AutocompleteSessionToken
 import com.google.android.libraries.places.api.model.Place
@@ -714,6 +716,7 @@ fun avviaEsplorazioneVersoServer(
             ) {
                 // TODO: SERVER - Inviare raggioDaUsare nel body della richiesta Retrofit per Nearby Search
                 // Attesa simulata (in futuro qui andrà la risposta reale del server)
+                // TODO: Sostituire codice con backend
                 kotlinx.coroutines.delay(2000L)
                 generaPuntiInteresseSimulati(
                     destinazione = destinazione,

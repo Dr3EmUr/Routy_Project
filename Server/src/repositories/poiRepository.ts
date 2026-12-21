@@ -2,6 +2,7 @@ import { prisma } from '../db.ts';
 import { Categoria, StatoViaggio } from '../generated/prisma/client.ts'; 
 import { GoogleMapsData } from '../types/GoogleMapsData.ts';
 import { CreaItinerarioRequest } from '../types/CreaItinerarioRequest.ts';
+import { CreaItinerarioResponse } from '../types/CreaItinerarioResponse.ts';
 
 
 export interface CreaPOIData {
@@ -10,7 +11,6 @@ export interface CreaPOIData {
   Descrizione: string;
   Longitudine: number;
   Latitudine: number;
-  ExpBase: number;
   Indirizzo: string;
   Categoria: Categoria;
 }
@@ -158,7 +158,7 @@ export async function convalidaTappaEAggiornaXP(
 
     // qui potremmo espandere l'idea calcolando quanti punti di interesse del viaggio
     // sono già stati validati e usarlo per rendere l'xp più dinamica
-    const puntiGuadagnati = tappa.PuntoDiInteresse.ExpBase; 
+    const puntiGuadagnati = 50 // TODO: Mettere i punti xp calcolati correttamente; 
 
     const utenteAggiornato = await tx.user.update({
       where: { UserId: userId },
@@ -355,6 +355,8 @@ export async function getStatistichePOIUtente(userId: number) {
 
 export async function inizializzaViaggio(userId : number, request: CreaItinerarioRequest, data: GoogleMapsData[])
 {
+  const expBase = 50 // per ora è un valore hardcoded
+
   return await prisma.$transaction(async (tx) => {
     const viaggio = await tx.viaggio.create({
       data: {
@@ -367,6 +369,35 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
       }
     })
 
+    const puntiDiInteresse = data.map(x => {
+        return {
+          id: x.id,
+          nome: x.displayName.text,
+          categoria: x.category,
+          descrizione: x.displayName.text, // purtroppo maps non mi da la descrizione
+          indirizzo: x.formattedAddress,
+          latitudine: x.location.latitude,
+          longitudine: x.location.longitude,
+          convalidato: false,
+          expPremio: expBase,
+        }
+            
+      })
+
+      let response: CreaItinerarioResponse = {
+      viaggio: {
+        id: viaggio.ViaggioId,
+        destinazione: viaggio.Destinazione,
+        paese: viaggio.Paese,
+        categoria: viaggio.StatoViaggio,
+        tappePreviste: data.length,
+        latitudine: viaggio.Latitudine,
+        longitudine: viaggio.Longitudine,
+        puntiDiInteresse: puntiDiInteresse
+        
+      }
+    }
+
     if (!viaggio)
       throw new Error("Non siamo riusciti a creare un viaggio")
 
@@ -376,14 +407,13 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
       const categoria = currentPlaceData.category
       
       
-      const expBase = 50 // per ora è un valore hardcoded
+      
       const poiData: CreaPOIData = {
         PoiId: currentPlaceData.id,
         Nome: currentPlaceData.displayName.text,
         Descrizione: currentPlaceData.displayName.text, // idk maps non mi restituisce la descrizione anche se specificato
         Longitudine: currentPlaceData.location.longitude,
         Latitudine: currentPlaceData.location.latitude,
-        ExpBase: expBase,
         Indirizzo: currentPlaceData.formattedAddress,
         Categoria: categoria
       }
@@ -402,12 +432,15 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
       const poi_viaggio = await tx.poi_Viaggio.create({
         data: {
           PoiId: poi.PoiId,
-          ViaggioId: viaggio.ViaggioId
+          ViaggioId: viaggio.ViaggioId,
+          Exp : expBase
         }
       })
 
       if (!poi_viaggio)
         throw new Error("Non siamo riusciti a creare un poi_viaggio")
+
+      return response
     }
   })
 }

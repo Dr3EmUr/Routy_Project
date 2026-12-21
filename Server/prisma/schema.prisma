@@ -58,7 +58,6 @@ model PuntoDiInteresse {
   Descrizione String?
   Longitudine Float
   Latitudine  Float
-  ExpBase     Float
   Indirizzo   String
   Categoria   Categoria
   poi_Viaggi   Poi_Viaggio[]
@@ -68,6 +67,7 @@ model Poi_Viaggio {
   PoiId     String
   ViaggioId Int
   Validato  Boolean @default(false)
+  Exp       Float @default(0)
   PuntoDiInteresse       PuntoDiInteresse     @relation(fields: [PoiId], references: [PoiId], onDelete: Cascade)
   Viaggio   Viaggio @relation(fields: [ViaggioId], references: [ViaggioId], onDelete: Cascade, onUpdate: NoAction)
 

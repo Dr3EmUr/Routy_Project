@@ -236,6 +236,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         raggioMetri: Double?,
         puntiInteresse: List<PuntoInteresse>
     ) {
+        // TODO: Questa è la funzione che crea i viaggi in modo hardcoded
         val nuovoId = (listaViaggi.maxOfOrNull { it.id } ?: 0) + 1
         val nuovoViaggio = Viaggio(
             id = nuovoId,

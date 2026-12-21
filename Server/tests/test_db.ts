@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { prisma } from '../src/db.js';
-import { createUtente, getAllUtenti } from '../src/logic/CRUD/utente_CRUD.js';
+import { createUtente, getAllUtenti } from '../src/repositories/utenteRepository.js';
 //--------------------------------------------------------------------------------------------
 // QUESTO FILE permette di aggiungere un utente nel database e fa vedere quelli già esistenti
 //--------------------------------------------------------------------------------------------
