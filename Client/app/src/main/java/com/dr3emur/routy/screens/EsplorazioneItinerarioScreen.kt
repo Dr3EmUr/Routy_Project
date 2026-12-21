@@ -96,7 +96,7 @@ fun EsplorazioneItinerarioScreen(
     onApriFotocameraPoi: (PuntoInteresse) -> Unit,
     onBypassConvalidaPoi: (PuntoInteresse) -> Unit = {}
 ) {
-    val punti = viaggio.puntiInteresse
+    val punti = viaggio.puntiDiInteresse
     val isCronologia = viaggio.categoria == CategoriaViaggio.CRONOLOGIA
     val convalidatiCount = punti.count { it.convalidato }
     val expGuadagnatiViaggio = viaggio.expGuadagnati

@@ -194,8 +194,8 @@ fun ViaggiScreen(
                             } else {
                                 val isInCorso = viaggio.categoria == CategoriaViaggio.IN_CORSO
                                 val isCronologia = viaggio.categoria == CategoriaViaggio.CRONOLOGIA
-                                val convalidati = viaggio.puntiInteresse.count { it.convalidato }
-                                val totale = viaggio.puntiInteresse.size.takeIf { it > 0 } ?: viaggio.tappePreviste
+                                val convalidati = viaggio.puntiDiInteresse.count { it.convalidato }
+                                val totale = viaggio.puntiDiInteresse.size.takeIf { it > 0 } ?: viaggio.tappePreviste
                                 val completatoAl100 = isCronologia && totale > 0 && convalidati == totale
 
                                 Card(

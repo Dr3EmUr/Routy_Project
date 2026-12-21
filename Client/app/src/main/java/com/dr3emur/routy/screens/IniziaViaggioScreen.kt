@@ -1,5 +1,6 @@
 package com.dr3emur.routy.screens
 
+import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,12 +66,12 @@ import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioRequest
+import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioResponse
 import com.dr3emur.routy.models.AreaRicercaNearby
 import com.dr3emur.routy.models.PuntoInteresse
 import com.dr3emur.routy.models.calcolaAreaDaViewport
 import com.dr3emur.routy.ottieniMapsApiKeyDaManifest
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.AutocompleteSessionToken
 import com.google.android.libraries.places.api.model.Place
@@ -78,6 +79,7 @@ import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 import kotlin.math.roundToInt
 
 private data class SuggerimentoLuogo(
@@ -700,8 +702,8 @@ fun avviaEsplorazioneVersoServer(
     scope: kotlinx.coroutines.CoroutineScope,
     destinazione: String,
     numeroTappe: Int,
-    latitudine: Double,
-    longitudine: Double,
+    latitudine: Double?,
+    longitudine: Double?,
     placeId: String?,
     raggioMetri: Double? = null
 ) {
@@ -710,38 +712,47 @@ fun avviaEsplorazioneVersoServer(
 
     scope.launch {
         try {
-            val puntiGenerati = viewModel.eseguiConCaricamento(
+
+            if (latitudine == null || longitudine == null)
+                throw Exception("Le coordinate del viaggio erano nulle")
+
+            val viaggioGenerato = viewModel.eseguiConCaricamento<CreaItinerarioResponse>(
                 messaggio = "Creazione itinerario per $destinazione...",
                 sottotitolo = "Stiamo selezionando $numeroTappe tappe adatte al tuo profilo."
             ) {
                 // TODO: SERVER - Inviare raggioDaUsare nel body della richiesta Retrofit per Nearby Search
                 // Attesa simulata (in futuro qui andrà la risposta reale del server)
                 // TODO: Sostituire codice con backend
-                kotlinx.coroutines.delay(2000L)
-                try {
-                    viewModel.routyClient.creaItinerario(
-                        creaItinerarioRequest = CreaItinerarioRequest(
-                            destinazione = destinazione,
-                            paese = "Italia", // TODO: Da sistemare il fatto del paese
-                            longitudine = longitudine,
-                            latitudine = latitudine,
-                            raggioRicerca = raggioDaUsare,
-                            numeroLuoghi = numeroTappe
-                        ))
-                }
+
+                viewModel.routyClient.creaItinerario(
+                creaItinerarioRequest = CreaItinerarioRequest(
+                    destinazione = destinazione,
+                    paese = "Italia", // TODO: Da sistemare il fatto del paese
+                    longitudine = latitudine, // da qualche parte vengono invertite smh
+                    latitudine = longitudine,
+                    raggioRicerca = raggioDaUsare,
+                    numeroLuoghi = numeroTappe
+                ))
             }
 
+            Log.d("TEST",viaggioGenerato.viaggio.destinazione)
+            Log.d("TEST",viaggioGenerato.viaggio.puntiDiInteresse.size.toString())
+
             viewModel.avviaNuovaEsplorazione(
-                destinazione = destinazione,
-                paese = "Italia",
-                numeroTappe = numeroTappe,
-                latitudine = latitudine,
-                longitudine = longitudine,
-                placeId = placeId,
-                puntiInteresse = puntiGenerati,
-                raggioMetri = raggioDaUsare
+                viaggio = viaggioGenerato.viaggio
             )
-        } catch (e: Exception) {
+        }catch(e :  HttpException){
+            Log.w("CreaItinerarioRequest","c'è stato un errore nel creare un nuovo viaggio")
+            Log.w("CreaItinerarioRequest",e.message.toString())
+            when (e.code()) {
+                404 -> Log.w("Non siamo riusciti a trovare luoghi pertinenti",e.message.toString())
+            }
+
+        }
+        catch (e: Exception) {
+            Log.w("CreaItinerarioRequest","c'è stato un errore nel creare un nuovo viaggio")
+            Log.w("CreaItinerarioRequest",e.message.toString())
+
             viewModel.mostraErroreDaEccezione(
                 throwable = e,
                 messaggioUtente = "Impossibile generare l'itinerario per $destinazione."

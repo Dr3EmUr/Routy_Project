@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.dr3emur.routy.AuthLayer
 import com.dr3emur.routy.MotoreProfilazioneRouty
-import com.dr3emur.routy.RoutyPasswordValidator
 import com.dr3emur.routy.httpclient.RetrofitClient
 import com.dr3emur.routy.httpclient.TokenManager
 import kotlin.math.roundToInt
@@ -227,32 +226,10 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     fun avviaNuovaEsplorazione(
-        destinazione: String,
-        paese: String,
-        numeroTappe: Int,
-        latitudine: Double?,
-        longitudine: Double?,
-        placeId: String?,
-        raggioMetri: Double?,
-        puntiInteresse: List<PuntoInteresse>
+        viaggio : Viaggio
     ) {
-        // TODO: Questa è la funzione che crea i viaggi in modo hardcoded
-        val nuovoId = (listaViaggi.maxOfOrNull { it.id } ?: 0) + 1
-        val nuovoViaggio = Viaggio(
-            id = nuovoId,
-            destinazione = destinazione,
-            paese = paese,
-            periodo = "In corso • 0/$numeroTappe tappe",
-            categoria = CategoriaViaggio.IN_CORSO,
-            tappePreviste = numeroTappe,
-            placeId = placeId,
-            latitudine = latitudine,
-            longitudine = longitudine,
-            raggioMetri = raggioMetri,
-            puntiInteresse = puntiInteresse
-        )
-        listaViaggi.add(0, nuovoViaggio)
-        esplorazioneAttiva = nuovoViaggio
+        listaViaggi.add(0, viaggio)
+        esplorazioneAttiva = viaggio
     }
 
 
@@ -311,14 +288,14 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     fun segnaPoiComeConvalidato(poiId: String, expRealiServer: Int? = null) {
         val viaggioAttivo = esplorazioneAttiva ?: return
-        val poiTarget = viaggioAttivo.puntiInteresse.firstOrNull { it.id == poiId } ?: return
+        val poiTarget = viaggioAttivo.puntiDiInteresse.firstOrNull { it.id == poiId } ?: return
 
         // Evita doppie convalide sulla stessa tappa
         if (poiTarget.convalidato) return
 
         val expAssegnati = expRealiServer ?: poiTarget.expPremio
 
-        val puntiAggiornati = viaggioAttivo.puntiInteresse.map { poi ->
+        val puntiAggiornati = viaggioAttivo.puntiDiInteresse.map { poi ->
             if (poi.id == poiId) {
                 poi.copy(convalidato = true, expPremio = expAssegnati)
             } else {
@@ -334,12 +311,12 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
             viaggioAttivo.copy(
                 categoria = CategoriaViaggio.CRONOLOGIA,
                 periodo = "Completato • $convalidatiCount/$totaleTappe tappe",
-                puntiInteresse = puntiAggiornati
+                puntiDiInteresse = puntiAggiornati
             )
         } else {
             viaggioAttivo.copy(
                 periodo = "In corso • $convalidatiCount/$totaleTappe tappe",
-                puntiInteresse = puntiAggiornati
+                puntiDiInteresse = puntiAggiornati
             )
         }
 
@@ -367,8 +344,8 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        val convalidatiCount = corrente.puntiInteresse.count { it.convalidato }
-        val totaleTappe = corrente.puntiInteresse.size
+        val convalidatiCount = corrente.puntiDiInteresse.count { it.convalidato }
+        val totaleTappe = corrente.puntiDiInteresse.size
 
         if (convalidatiCount > 0) {
             // Almeno una tappa convalidata: il viaggio finisce in Cronologia con i progressi salvati

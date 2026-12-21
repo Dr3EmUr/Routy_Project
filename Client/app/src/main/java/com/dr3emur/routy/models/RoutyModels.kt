@@ -127,10 +127,10 @@ data class Viaggio(
     val latitudine: Double? = null,
     val longitudine: Double? = null,
     val raggioMetri: Double? = null,
-    val puntiInteresse: List<PuntoInteresse> = emptyList()
+    val puntiDiInteresse: List<PuntoInteresse> = emptyList()
 ) {
     val expGuadagnati: Int
-        get() = puntiInteresse.filter { it.convalidato }.sumOf { it.expPremio }
+        get() = puntiDiInteresse.filter { it.convalidato }.sumOf { it.expPremio }
 }
 
 // ============================================================================
