@@ -125,9 +125,11 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
     if (!valido)
         return res.status(403).send({ error: "La validazione ha avuto esito negativo" })
 
+    let xpGuadagnati = 0
     try
     {
-        convalidaTappaEAggiornaXP(userId,poi_viaggio.PoiId,poi_viaggio.ViaggioId)
+        const aggiornato = await convalidaTappaEAggiornaXP(userId, poi_viaggio.PoiId, poi_viaggio.ViaggioId)
+        xpGuadagnati = aggiornato.xpGuadagnati
     }
     catch (Ex)
     {
@@ -137,7 +139,8 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
     }
 
     const resPayload : ValidazioneAiResponse = {
-        valido : valido
+        valido: valido,
+        xpGuadagnati : xpGuadagnati
     }
         
     return res.json(resPayload)

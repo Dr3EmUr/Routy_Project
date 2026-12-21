@@ -1,4 +1,4 @@
 export type ValidazioneAiResponse = {
     valido: boolean,
-    //messaggio: string
+    xpGuadagnati: number
 }
