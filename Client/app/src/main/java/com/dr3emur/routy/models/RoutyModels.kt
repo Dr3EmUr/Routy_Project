@@ -78,7 +78,7 @@ data class Utente(
     val cognome: String,
     val dataDiNascita: String,
     val username: String,
-    val email: String,
+    val email: String, // TODO CHIll:controllo correttezza mail
     val password: String?,
     // Attributi di profilazione viaggiatore (partono uguali, la loro somma è sempre 1.0)
     val musei: Double = 0.25,
@@ -86,10 +86,6 @@ data class Utente(
     val natura: Double = 0.25,
     val svago: Double = 0.25,
     val expTotali: Int = 0,
-    // IMO dovrebbero essere altrove, ora vediamo
-    /*val risposteQuestionario: Map<Int, Int> = emptyMap(),
-    val haCompletatoPrimoQuestionario: Boolean = false,
-    val haRifattoQuestionario: Boolean = false*/
 ) {
     val archetipo: ArchetipoViaggiatore
         get() = MotoreProfilazioneRouty.determinaArchetipo(
@@ -106,23 +102,18 @@ enum class CategoriaViaggio {
     LISTA_DESIDERI
 }
 
-fun calcolaExpBasePoi(durataMinuti: Int?): Int {
-    val minuti = durataMinuti ?: 45
-    return ((minuti / 15) * 15).coerceIn(30, 120)
-}
-
 data class PuntoInteresse(
     val id: String,
     val ordine: Int,
     val nome: String,
     val categoria: String, // Es. "Monumenti", "Musei", "Natura", "Svago"
-    val descrizione: String,
+    val descrizione: String?,
     val indirizzo: String,
     val latitudine: Double,
     val longitudine: Double,
-    val durataStimataMinuti: Int? = 45,
     val convalidato: Boolean = false,
-    val expPremio: Int = calcolaExpBasePoi(durataStimataMinuti)
+    val expPremio: Int, //TODO : cambiare calcolo con categoria poi
+    val durataStimataMinuti: Int? = null
 )
 
 data class Viaggio(
@@ -135,6 +126,7 @@ data class Viaggio(
     val placeId: String? = null, // ?
     val latitudine: Double? = null,
     val longitudine: Double? = null,
+    val raggioMetri: Double? = null,
     val puntiInteresse: List<PuntoInteresse> = emptyList()
 ) {
     val expGuadagnati: Int

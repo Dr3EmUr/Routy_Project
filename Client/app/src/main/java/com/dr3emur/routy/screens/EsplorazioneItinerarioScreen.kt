@@ -568,9 +568,9 @@ private fun PuntoInteresseBadgeItem(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                if (poi.descrizione.isNotBlank()) {
+                poi.descrizione?.takeIf { it.isNotBlank() }?.let { descrizione ->
                     Text(
-                        text = poi.descrizione,
+                        text = descrizione,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
