@@ -3,6 +3,7 @@ import { Categoria, StatoViaggio } from '../generated/prisma/client.ts';
 import { GoogleMapsData } from '../types/GoogleMapsData.ts';
 import { CreaItinerarioRequest } from '../types/CreaItinerarioRequest.ts';
 import { CreaItinerarioResponse } from '../types/CreaItinerarioResponse.ts';
+import { randomInt } from 'crypto';
 
 
 export interface CreaPOIData {
@@ -156,9 +157,40 @@ export async function convalidaTappaEAggiornaXP(
     if (!tappa)
       throw Error("Tappa non trovata")
 
-    // qui potremmo espandere l'idea calcolando quanti punti di interesse del viaggio
-    // sono già stati validati e usarlo per rendere l'xp più dinamica
-    const puntiGuadagnati = 50 // TODO: Mettere i punti xp calcolati correttamente; 
+    const utente = await tx.user.findFirst({
+      where: { UserId: userId },
+      
+    });
+
+    let puntiGuadagnati = 50 
+    const musei = utente?.musei
+    const monumenti = utente?.monumenti
+    const natura = utente?.natura
+    const svago = utente?.svago
+    
+    if (musei && monumenti && natura && svago)
+    {
+      let base = 0
+      switch (tappa.PuntoDiInteresse.Categoria)
+      {
+        case "Monumenti":
+          base = monumenti
+          break;
+        case "Svago":
+          base = svago
+          break;
+        case "Natura":
+          base = natura
+          break;
+        case "Musei":
+          base = musei
+          break;
+      }
+      const min = 0.7;
+      const max = 1.3;
+      const rndm = Math.random() * (max - min) + min;
+      puntiGuadagnati = (30 + (0.8 * base * 100)) * rndm
+    }
 
     const utenteAggiornato = await tx.user.update({
       where: { UserId: userId },
