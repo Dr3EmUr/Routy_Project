@@ -193,7 +193,11 @@ viaggiRouter.post("/creaItinerario", authenticateToken, async (req, res) => {
     
     try
     {
-        await inizializzaViaggio(userData.UserId, reqBody, googleMapsData)
+        const response = await inizializzaViaggio(userData.UserId, reqBody, googleMapsData)
+        if (!response)
+            throw Error()
+
+        return res.json(response)
     }
     catch(Ex)
     {
@@ -201,7 +205,7 @@ viaggiRouter.post("/creaItinerario", authenticateToken, async (req, res) => {
         return res.status(500).send("C'è stato un problema nel salvare il viaggio!")
     }
     
-    return res.json(googleMapsData)
+    
     
 
 })

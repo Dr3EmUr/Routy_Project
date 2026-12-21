@@ -1,19 +1,26 @@
-import { Categoria, Viaggio } from "../generated/prisma/client"
+import { Categoria, StatoViaggio, Viaggio } from "../generated/prisma/client"
 
 export type CreaItinerarioResponse = {
-    viaggi: {
+    viaggio: {
         id: number,
         destinazione: string,
         paese: string,
-        categoria: Categoria,
+        categoria: StatoViaggio,
         tappePreviste: number,
         latitudine: number,
         longitudine: number,
-        puntiDiInteresse: [
-            id: string,
-            nome: string,
-            categoria: string,
-            descrizione : string | null
-        ]
+        puntiDiInteresse: {
+                id: string,
+                nome: string,
+                categoria: string,
+                descrizione : string | null,
+                indirizzo: string,
+                latitudine: number,
+                longitudine: number,
+                convalidato: boolean,
+                expPremio: number
+            }[]
+            
+        
     }
 }
