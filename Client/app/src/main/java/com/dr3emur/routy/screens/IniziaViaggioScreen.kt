@@ -66,7 +66,6 @@ import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.models.AreaRicercaNearby
 import com.dr3emur.routy.models.PuntoInteresse
-import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.calcolaAreaDaViewport
 import com.dr3emur.routy.ottieniMapsApiKeyDaManifest
 import com.google.android.gms.maps.model.LatLng
