@@ -88,7 +88,8 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         tappe: Int,
         placeId: String? = null,
         latitudine: Double? = null,
-        longitudine: Double? = null
+        longitudine: Double? = null,
+        raggioMetri: Double? = null
     ): Boolean {
         val destNormalizzata = destinazione.trim()
         val esistenteIndex = listaViaggi.indexOfFirst {
@@ -113,7 +114,8 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
                     tappePreviste = tappe,
                     placeId = placeId,
                     latitudine = latitudine,
-                    longitudine = longitudine
+                    longitudine = longitudine,
+                    raggioMetri = raggioMetri,
                 )
             )
             true
@@ -227,28 +229,31 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     fun avviaNuovaEsplorazione(
         destinazione: String,
         paese: String,
-        tappe: Int,
+        numeroTappe: Int,
         latitudine: Double?,
         longitudine: Double?,
         placeId: String?,
+        raggioMetri: Double?,
         puntiInteresse: List<PuntoInteresse>
     ) {
         val nuovoId = (listaViaggi.maxOfOrNull { it.id } ?: 0) + 1
         val nuovoViaggio = Viaggio(
             id = nuovoId,
-            destinazione = destinazione.trim(),
-            paese = paese.ifBlank { "Italia" },
-            periodo = "In corso",
+            destinazione = destinazione,
+            paese = paese,
+            periodo = "In corso • 0/$numeroTappe tappe",
             categoria = CategoriaViaggio.IN_CORSO,
-            tappePreviste = puntiInteresse.size.takeIf { it > 0 } ?: tappe,
+            tappePreviste = numeroTappe,
             placeId = placeId,
             latitudine = latitudine,
             longitudine = longitudine,
+            raggioMetri = raggioMetri,
             puntiInteresse = puntiInteresse
         )
         listaViaggi.add(0, nuovoViaggio)
         esplorazioneAttiva = nuovoViaggio
     }
+
 
     fun apriEsplorazione(viaggio: Viaggio) {
         esplorazioneAttiva = viaggio

@@ -62,9 +62,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
-import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
+import com.dr3emur.routy.models.AreaRicercaNearby
 import com.dr3emur.routy.models.PuntoInteresse
+import com.dr3emur.routy.models.RoutyViewModel
+import com.dr3emur.routy.models.calcolaAreaDaViewport
 import com.dr3emur.routy.ottieniMapsApiKeyDaManifest
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.libraries.places.api.Places
@@ -88,7 +90,8 @@ private data class MetaSelezionata(
     val comuneRiferimento: String,
     val paeseRiferimento: String,
     val indirizzoCompleto: String,
-    val coordinate: LatLng
+    val coordinate: LatLng,
+    val raggioMetri: Double? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -194,7 +197,9 @@ fun IniziaViaggioScreen(
             Place.Field.DISPLAY_NAME,
             Place.Field.FORMATTED_ADDRESS,
             Place.Field.LOCATION,
-            Place.Field.ADDRESS_COMPONENTS
+            Place.Field.ADDRESS_COMPONENTS,
+            Place.Field.VIEWPORT,
+            Place.Field.TYPES
         )
         val fetchRequest = FetchPlaceRequest.builder(item.placeId, campi)
             .setSessionToken(sessionToken)
@@ -210,13 +215,29 @@ fun IniziaViaggioScreen(
                     val comune = estraiComuneDaPlace(place) ?: nomeTrovato
                     val paese = estraiPaeseDaPlace(place) ?: ""
 
+                    val viewport = place.viewport
+                    val area = if (viewport != null) {
+                        calcolaAreaDaViewport(
+                            viewport = viewport,
+                            types = place.placeTypes ?: emptyList()
+                        )
+                    } else {
+                        AreaRicercaNearby(
+                            centerLat = coords.latitude,
+                            centerLng = coords.longitude,
+                            radiusMetri = 3000.0
+                        )
+                    }
+
+
                     metaSelezionata = MetaSelezionata(
                         placeId = place.id ?: item.placeId,
                         nomeRicercato = nomeTrovato,
                         comuneRiferimento = comune,
                         paeseRiferimento = paese,
                         indirizzoCompleto = place.formattedAddress ?: item.sottotitolo,
-                        coordinate = coords
+                        coordinate = coords,
+                        raggioMetri = area.radiusMetri
                     )
                 }
             }
@@ -246,7 +267,7 @@ fun IniziaViaggioScreen(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 1. Barra di ricerca + Tendina suggerimenti estilo Maps
+                // 1. Barra di ricerca + Tendina suggerimenti stile Maps
                 Column(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = ricerca,
@@ -541,7 +562,8 @@ fun IniziaViaggioScreen(
                                             numeroTappe = viewModel.numeroPuntiInteresse,
                                             latitudine = meta.coordinate.latitude,
                                             longitudine = meta.coordinate.longitude,
-                                            placeId = meta.placeId
+                                            placeId = meta.placeId,
+                                            raggioMetri = meta.raggioMetri
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp),
@@ -568,7 +590,8 @@ fun IniziaViaggioScreen(
                                             tappe = viewModel.numeroPuntiInteresse,
                                             placeId = meta.placeId,
                                             latitudine = meta.coordinate.latitude,
-                                            longitudine = meta.coordinate.longitude
+                                            longitudine = meta.coordinate.longitude,
+                                            raggioMetri = meta.raggioMetri
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp),
@@ -664,10 +687,12 @@ private fun estraiComuneDaPlace(place: Place): String? {
     // Fallback per alcuni comuni frazionati dove Google usa "administrative_area_level_3"
     return componenti.firstOrNull { "administrative_area_level_3" in it.types }?.name
 }
+
 private fun estraiPaeseDaPlace(place: Place): String? {
     val componenti = place.addressComponents?.asList() ?: return null
     return componenti.firstOrNull { "country" in it.types }?.name
 }
+
 fun avviaEsplorazioneVersoServer(
     viewModel: RoutyViewModel,
     scope: kotlinx.coroutines.CoroutineScope,
@@ -675,14 +700,19 @@ fun avviaEsplorazioneVersoServer(
     numeroTappe: Int,
     latitudine: Double?,
     longitudine: Double?,
-    placeId: String?
+    placeId: String?,
+    raggioMetri: Double? = null
 ) {
+    val raggioDaUsare = raggioMetri ?: 3000.0
+
+
     scope.launch {
         try {
             val puntiGenerati = viewModel.eseguiConCaricamento(
                 messaggio = "Creazione itinerario per $destinazione...",
                 sottotitolo = "Stiamo selezionando $numeroTappe tappe adatte al tuo profilo."
             ) {
+                // TODO: SERVER - Inviare raggioDaUsare nel body della richiesta Retrofit per Nearby Search
                 // Attesa simulata (in futuro qui andrà la risposta reale del server)
                 kotlinx.coroutines.delay(2000L)
                 generaPuntiInteresseSimulati(
@@ -696,11 +726,12 @@ fun avviaEsplorazioneVersoServer(
             viewModel.avviaNuovaEsplorazione(
                 destinazione = destinazione,
                 paese = "Italia",
-                tappe = numeroTappe,
+                numeroTappe = numeroTappe,
                 latitudine = latitudine,
                 longitudine = longitudine,
                 placeId = placeId,
-                puntiInteresse = puntiGenerati
+                puntiInteresse = puntiGenerati,
+                raggioMetri = raggioDaUsare
             )
         } catch (e: Exception) {
             viewModel.mostraErroreDaEccezione(
@@ -740,7 +771,8 @@ private fun generaPuntiInteresseSimulati(
             indirizzo = "$destinazione, Tappa $indice",
             latitudine = latBase + offsetLat,
             longitudine = lngBase + offsetLng,
-            durataStimataMinuti = 30 + (indice % 3) * 15
+            expPremio= 50,
+
         )
     }
 }
