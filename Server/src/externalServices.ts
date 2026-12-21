@@ -54,6 +54,8 @@ export function SearchNearby(
     const body = {
         "includedPrimaryTypes": includedTypes,
         "maxResultCount": maxResultCount,
+        "languageCode": "it",
+        "regionCode" : "IT",
         "locationRestriction": {
             "circle": {
             "center": {

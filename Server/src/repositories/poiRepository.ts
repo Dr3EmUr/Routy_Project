@@ -162,6 +162,7 @@ export async function convalidaTappaEAggiornaXP(
       
     });
 
+    // TODO: Sposta questa logica così com'è su CreaItinerario
     let puntiGuadagnati = 50 
     const musei = utente?.musei
     const monumenti = utente?.monumenti
@@ -413,8 +414,11 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
           convalidato: false,
           expPremio: expBase,
         }
-            
-      })
+          
+    })
+    
+    console.log("Punti Di interesse:")
+    console.log(puntiDiInteresse)
 
       let response: CreaItinerarioResponse = {
       viaggio: {
@@ -436,9 +440,7 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
     for (let i = 0; i < data.length; i++)
     {
       const currentPlaceData = data[i]
-      const categoria = currentPlaceData.category
-      
-      
+      const categoria = currentPlaceData.category      
       
       const poiData: CreaPOIData = {
         PoiId: currentPlaceData.id,
@@ -472,7 +474,7 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
       if (!poi_viaggio)
         throw new Error("Non siamo riusciti a creare un poi_viaggio")
 
-      return response
     }
+    return response
   })
 }
