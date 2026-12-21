@@ -1,5 +1,7 @@
 package com.dr3emur.routy.httpclient
 
+import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioRequest
+import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioResponse
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import com.dr3emur.routy.httpclient.ApiModels.LoginResponse
 import com.dr3emur.routy.httpclient.ApiModels.RegisterRequest
@@ -31,9 +33,12 @@ interface ApiInterface {
     suspend fun getUtente() : Utente
 
     @Multipart
-    @POST("/itinerari/convalidaPOI")
+    @POST("/viaggi/convalidaPOI")
     suspend fun convalidaTappaConFoto(
         @Part foto: MultipartBody.Part,
         @Part("meta") meta: RequestBody
     ): ValidazioneAiResponse
+
+    @POST("/viaggi/creaItinerario")
+    suspend fun creaItinerario(@Body creaItinerarioRequest: CreaItinerarioRequest) : CreaItinerarioResponse
 }

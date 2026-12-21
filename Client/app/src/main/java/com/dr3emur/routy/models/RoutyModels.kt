@@ -114,7 +114,7 @@ fun calcolaExpBasePoi(durataMinuti: Int?): Int {
 data class PuntoInteresse(
     val id: String,
     val ordine: Int,
-    val nome: String?,
+    val nome: String,
     val categoria: String, // Es. "Monumenti", "Musei", "Natura", "Svago"
     val descrizione: String,
     val indirizzo: String,

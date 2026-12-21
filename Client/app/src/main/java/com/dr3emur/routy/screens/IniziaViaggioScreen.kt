@@ -64,6 +64,7 @@ import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
+import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioRequest
 import com.dr3emur.routy.models.PuntoInteresse
 import com.dr3emur.routy.ottieniMapsApiKeyDaManifest
 import com.google.android.gms.maps.model.LatLng
@@ -678,8 +679,8 @@ fun avviaEsplorazioneVersoServer(
     scope: kotlinx.coroutines.CoroutineScope,
     destinazione: String,
     numeroTappe: Int,
-    latitudine: Double?,
-    longitudine: Double?,
+    latitudine: Double,
+    longitudine: Double,
     placeId: String?
 ) {
     scope.launch {
@@ -691,12 +692,17 @@ fun avviaEsplorazioneVersoServer(
                 // Attesa simulata (in futuro qui andrà la risposta reale del server)
                 // TODO: Sostituire codice con backend
                 kotlinx.coroutines.delay(2000L)
-                generaPuntiInteresseSimulati(
-                    destinazione = destinazione,
-                    numeroTappe = numeroTappe,
-                    latBase = latitudine ?: 41.1171,
-                    lngBase = longitudine ?: 16.8719
-                )
+                try {
+                    viewModel.routyClient.creaItinerario(
+                        creaItinerarioRequest = CreaItinerarioRequest(
+                            destinazione = destinazione,
+                            paese = "Italia", // TODO: Da sistemare il fatto del paese
+                            longitudine = longitudine,
+                            latitudine = latitudine,
+                            raggioRicerca = TODO(),
+                            numeroLuoghi = numeroTappe
+                        ))
+                }
             }
 
             viewModel.avviaNuovaEsplorazione(
@@ -751,8 +757,7 @@ private fun generaPuntiInteresseSimulati(
     }
 }
 
-fun calcolaRaggioDaViewport(viewport : LatLngBounds)
-{
-
+fun calcolaRaggioDaViewport(viewport : LatLngBounds): Int {
+    return 50; // raggio default hardcoded
 }
 
