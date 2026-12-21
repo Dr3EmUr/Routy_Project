@@ -158,7 +158,7 @@ export async function convalidaTappaEAggiornaXP(
 
     // qui potremmo espandere l'idea calcolando quanti punti di interesse del viaggio
     // sono già stati validati e usarlo per rendere l'xp più dinamica
-    const puntiGuadagnati = tappa.PuntoDiInteresse.ExpBase; 
+    const puntiGuadagnati = 50 // TODO: Mettere i punti xp calcolati correttamente; 
 
     const utenteAggiornato = await tx.user.update({
       where: { UserId: userId },

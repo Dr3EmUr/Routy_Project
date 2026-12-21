@@ -67,6 +67,7 @@ import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.models.PuntoInteresse
 import com.dr3emur.routy.ottieniMapsApiKeyDaManifest
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.AutocompleteSessionToken
 import com.google.android.libraries.places.api.model.Place
@@ -194,7 +195,8 @@ fun IniziaViaggioScreen(
             Place.Field.DISPLAY_NAME,
             Place.Field.FORMATTED_ADDRESS,
             Place.Field.LOCATION,
-            Place.Field.ADDRESS_COMPONENTS
+            Place.Field.ADDRESS_COMPONENTS,
+            Place.Field.VIEWPORT
         )
         val fetchRequest = FetchPlaceRequest.builder(item.placeId, campi)
             .setSessionToken(sessionToken)
@@ -204,6 +206,9 @@ fun IniziaViaggioScreen(
             .addOnSuccessListener { response ->
                 sessionToken = AutocompleteSessionToken.newInstance()
                 val place = response.place
+                // TODO: Integrare il calcolo del raggio / viewport col server insieme a tutto il resto
+                val viewPort = place.viewport
+                val raggio = calcolaRaggioDaViewport(viewPort)
                 val coords = place.location
                 if (coords != null) {
                     val nomeTrovato = place.displayName ?: item.titoloPrincipale
@@ -684,6 +689,7 @@ fun avviaEsplorazioneVersoServer(
                 sottotitolo = "Stiamo selezionando $numeroTappe tappe adatte al tuo profilo."
             ) {
                 // Attesa simulata (in futuro qui andrà la risposta reale del server)
+                // TODO: Sostituire codice con backend
                 kotlinx.coroutines.delay(2000L)
                 generaPuntiInteresseSimulati(
                     destinazione = destinazione,
@@ -744,3 +750,9 @@ private fun generaPuntiInteresseSimulati(
         )
     }
 }
+
+fun calcolaRaggioDaViewport(viewport : LatLngBounds)
+{
+
+}
+
