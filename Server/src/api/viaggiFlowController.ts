@@ -22,11 +22,11 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage })
 
-export const viaggiRouter = Router()
+export const viaggiFlowRouter = Router()
 export const massimaDistanzaUtentePOI = 0.3 // massima distanza tra l'utente ed il POI espressa in km
 export const mapsFieldMask = "places.id,places.displayName,places.formattedAddress,places.location,places.editorialSummary"
 
-viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, async (req, res) => {
+viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, async (req, res) => {
     const reqBody: ValidazioneAiRequest = req.body
     const foto = req.file
 
@@ -148,7 +148,7 @@ viaggiRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, asy
 
 // ATTENZIONE: Siccome la questione diventerebbe un po' più complessa (cosa faccio se tutti i luoghi intorno a me sono stati già validati?)
 // per ora restituisce anche luoghi che l'utente ha già validato, definito questo dettaglio andrà modificato in base alle nuove specifiche
-viaggiRouter.post("/creaItinerario", authenticateToken, async (req, res) => {
+viaggiFlowRouter.post("/creaItinerario", authenticateToken, async (req, res) => {
     console.log("creazione itinerario")
     const reqBody: CreaItinerarioRequest = req.body
     

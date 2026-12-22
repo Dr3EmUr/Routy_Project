@@ -11,6 +11,7 @@ import com.dr3emur.routy.httpclient.ApiModels.RegisterResponse
 import com.dr3emur.routy.httpclient.ApiModels.ValidazioneAiRequest
 import com.dr3emur.routy.httpclient.ApiModels.ValidazioneAiResponse
 import com.dr3emur.routy.models.Utente
+import com.dr3emur.routy.models.Viaggio
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Call
@@ -32,6 +33,9 @@ interface ApiInterface {
 
     @POST("/user/ModificaArchetipo")
     suspend fun modificaArchetipo(@Body request : ModificaArchetipoRequest) : ModificaArchetipoResponse
+
+    @GET("/viaggi/getViaggiByUtente")
+    suspend fun fetchUserViaggi() : List<Viaggio>
 
     @Multipart
     @POST("/viaggi/convalidaPOI")

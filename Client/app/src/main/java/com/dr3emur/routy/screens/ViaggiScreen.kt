@@ -66,7 +66,7 @@ fun ViaggiScreen(
         CategoriaViaggio.CRONOLOGIA to "Cronologia",
         CategoriaViaggio.LISTA_DESIDERI to "Lista desideri"
     )
-
+    viewModel.sincronizzaViaggi()
     val viaggiFiltrati = viewModel.listaViaggi.filter { it.categoria == categoriaSelezionata }
     val conteggioDesideri = viewModel.listaViaggi.count { it.categoria == CategoriaViaggio.LISTA_DESIDERI }
     val scope = rememberCoroutineScope()

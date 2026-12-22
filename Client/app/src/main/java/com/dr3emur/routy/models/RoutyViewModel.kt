@@ -2,6 +2,7 @@ package com.dr3emur.routy.models
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -9,11 +10,13 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dr3emur.routy.AuthLayer
 import com.dr3emur.routy.MotoreProfilazioneRouty
-import com.dr3emur.routy.httpclient.ApiModels.ModificaArchetipoRequest
 import com.dr3emur.routy.httpclient.RetrofitClient
 import com.dr3emur.routy.httpclient.TokenManager
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class RoutyViewModel(application: Application) : AndroidViewModel(application) {
@@ -58,6 +61,22 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     fun sincronizzaUtenteCorrente() {
         utenteCorrente = authLayer.getUtenteCorrente()
+    }
+
+    fun sincronizzaViaggi() {
+        viewModelScope.launch {
+            try {
+                val nuoviViaggi = routyClient.fetchUserViaggi()
+                listaViaggi.clear()
+                listaViaggi.addAll(nuoviViaggi)
+            } catch (ex : Exception)
+            {
+                Log.w("GetViaggiById","C'è stato un errore nell'ottenere i viaggi dell'utente:")
+                Log.w("GetViaggiById",ex.message.toString())
+                // TODO: Mostrare un messaggio di errore all'utente
+            }
+
+        }
     }
 
     suspend fun eseguiLogout() {

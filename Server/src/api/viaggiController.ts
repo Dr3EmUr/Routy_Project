@@ -1,9 +1,9 @@
-import { authenticateToken } from "../auth";
-import { prisma } from "../db";
-import { Categoria } from "../generated/prisma/client";
-import { viaggiRouter } from "./viaggiFlowController";
+import { Router } from "express";
+import { authenticateToken } from "../auth.ts";
+import { prisma } from "../db.ts";
+import { Categoria, StatoViaggio, Viaggio } from "../generated/prisma/client.ts";
 
-const router = viaggiRouter
+export const viaggiRouter = Router()
 
 function isCategoria(value: unknown): value is Categoria {
   return (
@@ -29,24 +29,35 @@ function mapPoiToClient(tappa: any, index: number) {
   };
 }
 
+function mapSatoViaggioToClientCategoriaViaggio(statoViaggio : StatoViaggio)
+{
+    switch (statoViaggio)
+    {
+        case "InCorso": return "IN_CORSO"
+        case "Sospeso": return "CRONOLOGIA"
+        case "Completato": return "CRONOLOGIA"
+        case "ListaDesideri": return "LISTA_DESIDERI"
+        default: return "InCorso"
+    }
+}
+
 function mapViaggioToClient(viaggio: any) {
   const tappe = Array.isArray(viaggio.PoiViaggi) ? viaggio.PoiViaggi : [];
   return {
     id: viaggio.ViaggioId,
     destinazione: viaggio.Destinazione,
     paese: viaggio.Paese,
-    periodo: "", // non presente in schema.prisma
-    // categoria: non presente in schema.prisma (allinea con enum CategoriaViaggio sul client)
+    categoria: mapSatoViaggioToClientCategoriaViaggio(viaggio.StatoViaggio),
     tappePreviste: tappe.length,
-    placeId: null, // non presente in schema.prisma
+    placeId: viaggio.PoiId,
     latitudine: viaggio.Latitudine,
     longitudine: viaggio.Longitudine,
-    puntiInteresse: tappe.map((t: any, idx: number) => mapPoiToClient(t, idx)),
+    puntiDiInteresse: tappe.map((t: any, idx: number) => mapPoiToClient(t, idx)),
   };
 }
 
 // Restituisce tutti i viaggi dell'utente con i relativi Punti di Interesse
-router.get("/getViaggiByUtente", authenticateToken, async (req, res) => {
+viaggiRouter.get("/getViaggiByUtente", authenticateToken, async (req, res) => {
   const userId = req.user?.userId;
   if (userId == null) {
     res.status(401).json({ error: "Utente non autenticato" });
@@ -73,7 +84,7 @@ router.get("/getViaggiByUtente", authenticateToken, async (req, res) => {
 });
 
 // Dettaglio di un singolo viaggio dell'utente
-router.get("/getViaggio/:viaggioId", authenticateToken, async (req, res) => {
+viaggiRouter.get("/getViaggio/:viaggioId", authenticateToken, async (req, res) => {
   const userId = req.user?.userId;
   if (userId == null) {
     res.status(401).json({ error: "Utente non autenticato" });
@@ -111,7 +122,7 @@ router.get("/getViaggio/:viaggioId", authenticateToken, async (req, res) => {
 });
 
 // Rimuove un POI da un viaggio dell'utente
-router.delete(
+viaggiRouter.delete(
   "/viaggi/:viaggioId/poi/:poiId",
   authenticateToken,
   async (req, res) => {
@@ -151,7 +162,7 @@ router.delete(
 );
 
 // Elimina un viaggio dell'utente
-router.delete("/eliminaViaggio/:viaggioId", authenticateToken, async (req, res) => {
+viaggiRouter.delete("/eliminaViaggio/:viaggioId", authenticateToken, async (req, res) => {
   const userId = req.user?.userId;
   if (userId == null) {
     res.status(401).json({ error: "Utente non autenticato" });
