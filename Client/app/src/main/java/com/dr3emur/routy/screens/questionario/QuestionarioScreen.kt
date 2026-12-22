@@ -1,5 +1,6 @@
 package com.dr3emur.routy.screens.questionario
 
+import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import com.dr3emur.routy.DomandaProfilazione
 import com.dr3emur.routy.MotoreProfilazioneRouty
 import com.dr3emur.routy.RoutyPetrolio
@@ -50,6 +52,8 @@ import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.RoutyVerdeSalvia
 import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
+import com.dr3emur.routy.httpclient.ApiModels.ModificaArchetipoRequest
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -244,13 +248,41 @@ fun QuestionarioScreen(
 
                 // Pulsante Avanti / Completa
                 val isUltimaDomanda = indiceCorrente == totaleDomande - 1
+                var canSubmit = true
                 Button(
                     onClick = {
+                        if (!canSubmit)
+                            return@Button;
+
                         if (!isUltimaDomanda) {
                             indiceCorrente++
                         } else {
+                            val attributiCalcolati = MotoreProfilazioneRouty.calcolaAttributiDaRisposte(risposteDate)
                             viewModel.salvaRisposteQuestionario(risposteDate)
-                            mostraSchermataArchetipo = true
+                            viewModel.viewModelScope.launch {
+                                try {
+                                    canSubmit = false
+                                    viewModel.routyClient.modificaArchetipo(ModificaArchetipoRequest(
+                                        musei = attributiCalcolati.musei,
+                                        monumenti = attributiCalcolati.monumenti,
+                                        natura = attributiCalcolati.natura,
+                                        svago = attributiCalcolati.svago,
+                                    ))
+                                    mostraSchermataArchetipo = true
+                                } catch(ex : Exception)
+                                {
+                                    Log.w("ModificaArchetipoRequest", "C'è stato un errore nel salvare l'archetipo:")
+                                    Log.w("ModificaArchetipoRequest",ex.message.toString())
+                                    // TODO: Mostrare all'utente l'errore qui
+                                    indiceCorrente = 0
+                                }
+                                finally {
+                                    canSubmit = true
+                                }
+
+
+                            }
+
                         }
                     },
                     enabled = rispostaSelezionata != null,

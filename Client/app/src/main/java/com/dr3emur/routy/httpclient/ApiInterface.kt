@@ -4,6 +4,8 @@ import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioRequest
 import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioResponse
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import com.dr3emur.routy.httpclient.ApiModels.LoginResponse
+import com.dr3emur.routy.httpclient.ApiModels.ModificaArchetipoRequest
+import com.dr3emur.routy.httpclient.ApiModels.ModificaArchetipoResponse
 import com.dr3emur.routy.httpclient.ApiModels.RegisterRequest
 import com.dr3emur.routy.httpclient.ApiModels.RegisterResponse
 import com.dr3emur.routy.httpclient.ApiModels.ValidazioneAiRequest
@@ -28,9 +30,8 @@ interface ApiInterface {
     @POST("/auth/register")
     suspend fun registerCall(@Body registerRequest: RegisterRequest) : RegisterResponse
 
-    //TODO: cambia URL appena verrà implementato dall'API
-    @GET("/")
-    suspend fun getUtente() : Utente
+    @POST("/user/ModificaArchetipo")
+    suspend fun modificaArchetipo(@Body request : ModificaArchetipoRequest) : ModificaArchetipoResponse
 
     @Multipart
     @POST("/viaggi/convalidaPOI")

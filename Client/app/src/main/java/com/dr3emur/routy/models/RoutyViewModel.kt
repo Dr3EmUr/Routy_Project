@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.dr3emur.routy.AuthLayer
 import com.dr3emur.routy.MotoreProfilazioneRouty
+import com.dr3emur.routy.httpclient.ApiModels.ModificaArchetipoRequest
 import com.dr3emur.routy.httpclient.RetrofitClient
 import com.dr3emur.routy.httpclient.TokenManager
 import kotlin.math.roundToInt
@@ -185,6 +186,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
             /* TODO: PER VINCENZO: Qui ho eliminato il tracciamento del fatto che il questionario fosse stato rifatto o meno,
             *   ti consiglio di salvare questi dati a parte, la data class dell'utente deve il più possibile  rappresentare
             *   ciò che ci sarà sull'effettivo database */
+
 
 
             val aggiornato = utente.copy(
