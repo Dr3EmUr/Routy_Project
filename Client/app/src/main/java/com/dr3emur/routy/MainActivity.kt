@@ -1,5 +1,6 @@
 package com.dr3emur.routy
 
+import android.R.attr.mimeType
 import com.dr3emur.routy.screens.FotocameraConvalidaScreen
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,9 +24,23 @@ import com.dr3emur.routy.screens.auth.LoginScreen
 import com.dr3emur.routy.screens.auth.RegistrazioneScreen
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
+import com.dr3emur.routy.httpclient.ApiModels.ValidazioneAiRequest
+import com.dr3emur.routy.models.ErrorResponse
 import com.dr3emur.routy.screens.EsplorazioneItinerarioScreen
 import com.dr3emur.routy.screens.RoutyErrorScreen
+import com.google.gson.Gson
 import kotlinx.coroutines.delay
+import okhttp3.MediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.Response
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.HttpException
+import kotlin.jvm.java
+import kotlin.reflect.typeOf
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,10 +75,36 @@ class MainActivity : ComponentActivity() {
                                                 ) {
                                                     // TODO: SERVER - Sostituire delay(1800L) con la chiamata Retrofit multipart inviando `fileFoto` e `poiFotocamera.id`.
                                                     // Verificare che il server risponda `convalidato == true` prima di chiamare `segnaPoiComeConvalidato` (altrimenti mostrare errore).
-                                                    delay(1800L)
+                                                    val fotoReqBody = fileFoto.asRequestBody(
+                                                        "application/octet-stream".toMediaTypeOrNull())
+                                                    val multipartFotoReqBdy = MultipartBody.Part.createFormData(
+                                                        name = "foto",
+                                                        filename = fileFoto.name,   // filename sent in Content-Disposition
+                                                        body = fotoReqBody
+                                                    )
+
+                                                    val metaData = ValidazioneAiRequest(
+                                                        longitudine = poiFotocamera.longitudine,
+                                                        latitudine = poiFotocamera.latitudine,
+                                                        poiId = poiFotocamera.id
+                                                    )
+                                                    val metaDataReqBody = Gson().toJson(metaData).toRequestBody()
+                                                    routyViewModel.routyClient.convalidaTappaConFoto(multipartFotoReqBdy,metaDataReqBody)
                                                 }
                                                 routyViewModel.segnaPoiComeConvalidato(poiFotocamera.id)
-                                            } catch (e: Exception) {
+                                            }catch (e: HttpException) {
+                                                val rawError = e.response()?.errorBody()?.string()
+                                                val errorMessage = try {
+                                                    Gson().fromJson(rawError, ErrorResponse::class.java).error
+                                                } catch (ex: Exception) {
+                                                    "Impossibile convalidare la foto della tappa (messaggio vuoto)"
+                                                }
+                                                routyViewModel.mostraErroreDaEccezione(
+                                                    throwable = e,
+                                                    messaggioUtente = errorMessage
+                                                )
+                                            }
+                                            catch (e: Exception) {
                                                 routyViewModel.mostraErroreDaEccezione(
                                                     throwable = e,
                                                     messaggioUtente = "Impossibile convalidare la foto della tappa."
@@ -86,10 +127,6 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onApriFotocameraPoi = { poi ->
                                         routyViewModel.apriFotocameraPerPoi(poi)
-                                    },
-                                    // TODO: SERVER - Rimuovere onBypassConvalidaPoi una volta collegata la convalida fotografica reale
-                                    onBypassConvalidaPoi = { poi ->
-                                        routyViewModel.segnaPoiComeConvalidato(poi.id)
                                     }
                                 )
                             }

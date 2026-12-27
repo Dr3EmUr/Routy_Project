@@ -112,7 +112,7 @@ data class PuntoInteresse(
     val latitudine: Double,
     val longitudine: Double,
     val convalidato: Boolean = false,
-    val expPremio: Int, //TODO : cambiare calcolo con categoria poi
+    val expPremio: Int,
     val durataStimataMinuti: Int? = null
 )
 

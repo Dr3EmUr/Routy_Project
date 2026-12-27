@@ -27,14 +27,13 @@ export const massimaDistanzaUtentePOI = 0.3 // massima distanza tra l'utente ed 
 export const mapsFieldMask = "places.id,places.displayName,places.formattedAddress,places.location,places.editorialSummary"
 
 viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, async (req, res) => {
-    const reqBody: ValidazioneAiRequest = req.body
+    const reqBody: ValidazioneAiRequest = JSON.parse(req.body.meta)
     const foto = req.file
 
     if (foto == null)
         return res.status(400).send({ error: "foto non trovata" }) // foto non trovata / nulla
 
     const imgPath = foto.path
-    console.log(imgPath)
 
     // Dopo aver risposto al client eliminiamo il file temporaneo per evitare spreco di spazio su disco
     res.on("finish", () => {

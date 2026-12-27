@@ -98,31 +98,6 @@ fun LoginScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // TODO: Rimuovere interfaccia grafica di test per il client http una volta finiti i test di auth
-            // ---------------- interfaccia grafica di test per il client http -------------
-
-            val scope = rememberCoroutineScope()
-            var requestDebugText by remember { mutableStateOf("Send Request") }
-            Button(
-                onClick = ({
-                    scope.launch {
-                        try {
-                            val client = viewModel.routyClient
-                            requestDebugText = client.rootCall()
-
-                        }
-                        catch (Ex : Exception) {
-                            Ex.message?.let { Log.w("HttpClientCall",it) }
-                            requestDebugText = "C'è stato un errore"
-                        }
-                    }
-
-                })) {
-                Text(text = requestDebugText)
-            }
-
-            // ---------------- fine interfaccia di test per il client http -----------------
-
             Spacer(modifier = Modifier.height(28.dp))
 
             OutlinedTextField(

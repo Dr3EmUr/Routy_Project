@@ -946,10 +946,6 @@ fun avviaEsplorazioneVersoServer(
                 messaggio = "Creazione itinerario per $destinazione...",
                 sottotitolo = "Stiamo selezionando $numeroTappe tappe adatte al tuo profilo."
             ) {
-                // TODO: SERVER - Inviare raggioDaUsare nel body della richiesta Retrofit per Nearby Search
-                // Attesa simulata (in futuro qui andrà la risposta reale del server)
-                // TODO: Sostituire codice con backend
-
                 viewModel.routyClient.creaItinerario(
                 creaItinerarioRequest = CreaItinerarioRequest(
                     destinazione = destinazione,
