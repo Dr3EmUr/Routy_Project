@@ -1,5 +1,5 @@
 import { prisma } from '../db.ts';
-import { Categoria, StatoViaggio } from '../generated/prisma/client.ts'; 
+import { Categoria, StatoViaggio } from '../generated/prisma/client.ts';
 import { GoogleMapsData } from '../types/GoogleMapsData.ts';
 import { CreaItinerarioRequest } from '../types/CreaItinerarioRequest.ts';
 import { CreaItinerarioResponse } from '../types/CreaItinerarioResponse.ts';
@@ -157,42 +157,7 @@ export async function convalidaTappaEAggiornaXP(
     if (!tappa)
       throw Error("Tappa non trovata")
 
-    const utente = await tx.user.findFirst({
-      where: { UserId: userId },
-      
-    });
-
-    // TODO: Sposta questa logica così com'è su CreaItinerario
-    let puntiGuadagnati = 50 
-    const musei = utente?.musei
-    const monumenti = utente?.monumenti
-    const natura = utente?.natura
-    const svago = utente?.svago
-    
-    if (musei && monumenti && natura && svago)
-    {
-      let base = 0
-      switch (tappa.PuntoDiInteresse.Categoria)
-      {
-        case "Monumenti":
-          base = monumenti
-          break;
-        case "Svago":
-          base = svago
-          break;
-        case "Natura":
-          base = natura
-          break;
-        case "Musei":
-          base = musei
-          break;
-      }
-      const min = 0.7;
-      const max = 1.3;
-      const rndm = Math.random() * (max - min) + min;
-      puntiGuadagnati = (30 + (0.8 * base * 100)) * rndm
-    }
-
+    const puntiGuadagnati = tappa.Exp
     const utenteAggiornato = await tx.user.update({
       where: { UserId: userId },
       data: {
@@ -386,11 +351,23 @@ export async function getStatistichePOIUtente(userId: number) {
   };
 }
 
+/**
+ * Scrive i dati richiesti a database, e formatta una risposta come richiesto dal client
+ * @param userId userId
+ * @param request corpo della richiesta
+ * @param data dati elaborati di google maps
+ * @returns la risposta di inizializzazione del viaggio
+ */
 export async function inizializzaViaggio(userId : number, request: CreaItinerarioRequest, data: GoogleMapsData[])
 {
-  const expBase = 50 // per ora è un valore hardcoded
 
   return await prisma.$transaction(async (tx) => {
+
+
+    const utente = await tx.user.findFirst({
+      where: { UserId: userId },
+    });
+
     const viaggio = await tx.viaggio.create({
       data: {
         Destinazione: request.destinazione,
@@ -402,46 +379,25 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
       }
     })
 
-    const puntiDiInteresse = data.map(x => {
-        return {
-          id: x.id,
-          nome: x.displayName.text,
-          categoria: x.category,
-          descrizione: x.displayName.text, // purtroppo maps non mi da la descrizione
-          indirizzo: x.formattedAddress,
-          latitudine: x.location.latitude,
-          longitudine: x.location.longitude,
-          convalidato: false,
-          expPremio: expBase,
-        }
-          
-    })
-    
-    console.log("Punti Di interesse:")
-    console.log(puntiDiInteresse)
-
-      let response: CreaItinerarioResponse = {
-      viaggio: {
-        id: viaggio.ViaggioId,
-        destinazione: viaggio.Destinazione,
-        paese: viaggio.Paese,
-        categoria: viaggio.StatoViaggio,
-        tappePreviste: data.length,
-        latitudine: viaggio.Latitudine,
-        longitudine: viaggio.Longitudine,
-        puntiDiInteresse: puntiDiInteresse
-        
-      }
-    }
-
     if (!viaggio)
       throw new Error("Non siamo riusciti a creare un viaggio")
 
+    const poiClient: {
+      id: string,
+      nome: string,
+      categoria: Categoria,
+      descrizione: string, // purtroppo maps non mi da la descrizione
+      indirizzo: string,
+      latitudine: number,
+      longitudine: number,
+      convalidato: boolean,
+      expPremio: number
+    }[]  = []
     for (let i = 0; i < data.length; i++)
     {
       const currentPlaceData = data[i]
-      const categoria = currentPlaceData.category      
-      
+      const categoria = currentPlaceData.category
+
       const poiData: CreaPOIData = {
         PoiId: currentPlaceData.id,
         Nome: currentPlaceData.displayName.text,
@@ -449,7 +405,7 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
         Longitudine: currentPlaceData.location.longitude,
         Latitudine: currentPlaceData.location.latitude,
         Indirizzo: currentPlaceData.formattedAddress,
-        Categoria: categoria
+        Categoria: categoria,
       }
 
       const poi = await tx.puntoDiInteresse.upsert({
@@ -463,17 +419,82 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
       if (!poi)
         throw new Error("Non siamo riusciti a creare un poi")
 
+      // calcolo Exp
+      let puntiGuadagnati = 50
+      const musei = utente?.musei
+      const monumenti = utente?.monumenti
+      const natura = utente?.natura
+      const svago = utente?.svago
+
+      if (musei && monumenti && natura && svago)
+      {
+        let base = 0
+        switch (poi.Categoria)
+        {
+          case "Monumenti":
+            base = monumenti
+            break;
+          case "Svago":
+            base = svago
+            break;
+          case "Natura":
+            base = natura
+            break;
+          case "Musei":
+            base = musei
+            break;
+        }
+        const min = 0.7;
+        const max = 1.3;
+        const rndm = Math.random() * (max - min) + min;
+        puntiGuadagnati = Math.floor((30 + (0.8 * base * 100)) * rndm)
+      }
+
+      // salvataggio poi_viaggio a db
       const poi_viaggio = await tx.poi_Viaggio.create({
         data: {
           PoiId: poi.PoiId,
           ViaggioId: viaggio.ViaggioId,
-          Exp : expBase
+          Exp : puntiGuadagnati
         }
       })
 
       if (!poi_viaggio)
         throw new Error("Non siamo riusciti a creare un poi_viaggio")
 
+      // aggiungiamo il POI del db alla risposta al client
+      poiClient.push(
+         {
+          id: poi.PoiId,
+          nome: poi.Nome,
+          categoria: poi.Categoria,
+          descrizione: poi.Nome, // purtroppo maps non mi da la descrizione
+          indirizzo: poi.Indirizzo,
+          latitudine: poi.Latitudine,
+          longitudine: poi.Longitudine,
+          convalidato: poi_viaggio.Validato,
+          expPremio: poi_viaggio.Exp
+        })
+    }
+
+    // adesso calcoliamo e ritorniamo la risposta
+    
+
+    console.log("Punti Di interesse:")
+    console.log(poiClient)
+
+      let response: CreaItinerarioResponse = {
+      viaggio: {
+        id: viaggio.ViaggioId,
+        destinazione: viaggio.Destinazione,
+        paese: viaggio.Paese,
+        categoria: viaggio.StatoViaggio,
+        tappePreviste: data.length,
+        latitudine: viaggio.Latitudine,
+        longitudine: viaggio.Longitudine,
+        puntiDiInteresse: poiClient
+
+      }
     }
     return response
   })
