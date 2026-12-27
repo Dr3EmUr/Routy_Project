@@ -50,7 +50,14 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         for (km in 1000..5000 step 500) add(km.toFloat())
         add(RAGGIO_ILLIMITATO)
     }
+    var raggioRoutyKm by mutableFloatStateOf(5f)
+        private set
 
+    val stepDistanzaRouty: List<Float> = buildList {
+        for (km in 1..5) add(km.toFloat())           // 1, 2, 3, 4, 5
+        for (km in 10..30 step 5) add(km.toFloat())  // 10, 15, 20, 25, 30
+        for (km in 40..50 step 10) add(km.toFloat()) // 40, 50
+    }
     val isRaggioIllimitato: Boolean
         get() = raggioRandomoutyKm == RAGGIO_ILLIMITATO
 
@@ -156,7 +163,12 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         raggioRandomoutyKm = nuovoRaggioKm
         prefs.edit().putFloat("raggio_randomouty_km", nuovoRaggioKm).apply()
     }
-
+    fun cambiaRaggioRouty(nuovoRaggioKm: Float) {
+        if (stepDistanzaRouty.contains(nuovoRaggioKm)) {
+            raggioRoutyKm = nuovoRaggioKm
+            prefs.edit().putFloat("raggio_routy_km", nuovoRaggioKm).apply()
+        }
+    }
     fun cambiaUnitaMisura(nuovaUnita: UnitaMisura) {
         unitaMisura = nuovaUnita
         prefs.edit().putString("unita_misura", nuovaUnita.name).apply()
@@ -188,6 +200,9 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
         val raggioSalvato = prefs.getFloat("raggio_randomouty_km", 25f)
         raggioRandomoutyKm = if (stepDistanzaRandomouty.contains(raggioSalvato)) raggioSalvato else 25f
+
+        val raggioRoutySalvato = prefs.getFloat("raggio_routy_km", 5f)
+        raggioRoutyKm = if (stepDistanzaRouty.contains(raggioRoutySalvato)) raggioRoutySalvato else 5f
 
         val nomeUnita = prefs.getString("unita_misura", UnitaMisura.CHILOMETRI.name)
         unitaMisura = runCatching { UnitaMisura.valueOf(nomeUnita!!) }.getOrDefault(UnitaMisura.CHILOMETRI)

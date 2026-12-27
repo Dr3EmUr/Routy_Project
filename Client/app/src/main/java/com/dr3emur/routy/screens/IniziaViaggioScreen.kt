@@ -81,6 +81,30 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import kotlin.math.roundToInt
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Address
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.CancellationSignal
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
+
 
 private data class SuggerimentoLuogo(
     val placeId: String,
@@ -249,6 +273,63 @@ fun IniziaViaggioScreen(
                 errorePlaces = "Impossibile recuperare la posizione: ${exc.localizedMessage}"
             }
     }
+    var erroreRouty by remember { mutableStateOf<String?>(null) }
+
+    fun eseguiRoutyDaPosizione() {
+        erroreRouty = null
+        if (!isPosizioneAttiva(context)) {
+            erroreRouty = "Attiva la posizione (GPS) sul dispositivo per avviare Routy."
+            return
+        }
+
+        val raggioMetriScelto = viewModel.raggioRoutyKm * 1000.0
+        val tappeScelte = viewModel.numeroPuntiInteresse
+
+        scope.launch {
+            val risultatoPosizione = viewModel.eseguiConCaricamento(
+                messaggio = "Rilevamento posizione...",
+                sottotitolo = "Stiamo recuperando le tue coordinate GPS."
+            ) {
+                val loc = ottieniPosizioneAttualeUtente(context)
+                if (loc != null) {
+                    val nome = ottieniNomeLocalitaDaCoordinate(context, loc.latitude, loc.longitude)
+                    loc to nome
+                } else {
+                    null
+                }
+            }
+
+            if (risultatoPosizione == null) {
+                erroreRouty = "Impossibile rilevare la tua posizione attuale. Riprova tra poco."
+                return@launch
+            }
+
+            val (location, nomeLocalita) = risultatoPosizione
+            avviaEsplorazioneVersoServer(
+                viewModel = viewModel,
+                scope = scope,
+                destinazione = nomeLocalita,
+                numeroTappe = tappeScelte,
+                latitudine = location.latitude,
+                longitudine = location.longitude,
+                placeId = null,
+                raggioMetri = raggioMetriScelto
+            )
+        }
+    }
+
+    val launcherPermessiRouty = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permessi ->
+        val concesso = permessi[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permessi[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (concesso) {
+            eseguiRoutyDaPosizione()
+        } else {
+            erroreRouty = "Permesso di posizione necessario per usare la funzione Routy."
+        }
+    }
+
 
     Scaffold(
         topBar = {
@@ -629,6 +710,151 @@ fun IniziaViaggioScreen(
                         }
                     }
                 }
+                // 4. Riquadro unico Routy (Slider raggio + Pulsante avvio da posizione utente)
+                val stepsRouty = viewModel.stepDistanzaRouty
+                val raggioRoutyKm = viewModel.raggioRoutyKm
+                val indiceRaggioRouty = remember(raggioRoutyKm) {
+                    val idx = stepsRouty.indexOf(raggioRoutyKm)
+                    if (idx >= 0) idx else stepsRouty.indexOf(5f)
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, RoutyVerdeBosco.copy(alpha = 0.25f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MyLocation,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Raggio di ricerca Routy",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Esplora partendo dalla tua posizione attuale",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                modifier = Modifier.width(76.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = viewModel.formattaDistanza(raggioRoutyKm),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Slider(
+                            value = indiceRaggioRouty.toFloat(),
+                            onValueChange = { posizione ->
+                                val nuovoIndice = posizione.roundToInt().coerceIn(0, stepsRouty.lastIndex)
+                                viewModel.cambiaRaggioRouty(stepsRouty[nuovoIndice])
+                            },
+                            valueRange = 0f..stepsRouty.lastIndex.toFloat(),
+                            steps = stepsRouty.size - 2
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = viewModel.formattaDistanza(1f),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = viewModel.formattaDistanza(50f),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        erroreRouty?.let { err ->
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = err,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Button(
+                            onClick = {
+                                val hasFine = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.ACCESS_FINE_LOCATION
+                                ) == PackageManager.PERMISSION_GRANTED
+                                val hasCoarse = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                ) == PackageManager.PERMISSION_GRANTED
+
+                                if (hasFine || hasCoarse) {
+                                    eseguiRoutyDaPosizione()
+                                } else {
+                                    erroreRouty = null
+                                    launcherPermessiRouty.launch(
+                                        arrayOf(
+                                            Manifest.permission.ACCESS_FINE_LOCATION,
+                                            Manifest.permission.ACCESS_COARSE_LOCATION
+                                        )
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) {
+                            Icon(Icons.Default.MyLocation, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Routy",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
 
                 // 4. Pulsante R(andom)outy
                 val testoPulsanteRandom = if (viewModel.isRaggioIllimitato) {
@@ -795,3 +1021,128 @@ private fun generaPuntiInteresseSimulati(
         )
     }
 }
+private fun isPosizioneAttiva(context: Context): Boolean {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
+    val gps = runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
+    val network = runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)
+    return gps || network
+}
+
+@SuppressLint("MissingPermission")
+private suspend fun ottieniPosizioneAttualeUtente(context: Context): Location? {
+    val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        ?: return null
+
+    val hasFine = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+    val hasCoarse = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+
+    if (!hasFine && !hasCoarse) return null
+
+    val gpsAbilitato = runCatching {
+        locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+    }.getOrDefault(false)
+    val networkAbilitato = runCatching {
+        locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+    }.getOrDefault(false)
+
+    val providerDisponibili = buildList {
+        if (hasFine && gpsAbilitato) add(LocationManager.GPS_PROVIDER)
+        if (networkAbilitato) add(LocationManager.NETWORK_PROVIDER)
+    }
+
+    if (providerDisponibili.isEmpty()) return null
+
+    val executor = ContextCompat.getMainExecutor(context)
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        for (provider in providerDisponibili) {
+            val posizioneFresca = withTimeoutOrNull(6_000L.milliseconds) {
+                suspendCancellableCoroutine<Location?> { cont ->
+                    val cancellationSignal = CancellationSignal()
+                    cont.invokeOnCancellation { cancellationSignal.cancel() }
+
+                    try {
+                        locationManager.getCurrentLocation(
+                            provider,
+                            cancellationSignal,
+                            executor
+                        ) { location ->
+                            if (cont.isActive) cont.resume(location)
+                        }
+                    } catch (_: Exception) {
+                        if (cont.isActive) cont.resume(null)
+                    }
+                }
+            }
+            if (posizioneFresca != null) return posizioneFresca
+        }
+    } else {
+        for (provider in providerDisponibili) {
+            val posizioneSingola = withTimeoutOrNull(6_000L.milliseconds) {
+                suspendCancellableCoroutine<Location?> { cont ->
+                    val listener = object : LocationListener {
+                        override fun onLocationChanged(location: Location) {
+                            locationManager.removeUpdates(this)
+                            if (cont.isActive) cont.resume(location)
+                        }
+                    }
+                    cont.invokeOnCancellation {
+                        runCatching { locationManager.removeUpdates(listener) }
+                    }
+                    try {
+                        @Suppress("DEPRECATION")
+                        locationManager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+                    } catch (_: Exception) {
+                        if (cont.isActive) cont.resume(null)
+                    }
+                }
+            }
+            if (posizioneSingola != null) return posizioneSingola
+        }
+    }
+
+    return providerDisponibili
+        .mapNotNull { provider ->
+            runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull()
+        }
+        .maxByOrNull { it.time }
+}
+
+private suspend fun ottieniNomeLocalitaDaCoordinate(
+    context: Context,
+    latitudine: Double,
+    longitudine: Double
+): String {
+    return withContext(Dispatchers.IO) {
+        if (!Geocoder.isPresent()) return@withContext "La tua posizione"
+        val geocoder = Geocoder(context, Locale.ITALY)
+        try {
+            val indirizzo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                withTimeoutOrNull(3_000L.milliseconds) {
+                    suspendCancellableCoroutine<Address?> { cont ->
+                        geocoder.getFromLocation(latitudine, longitudine, 1) { addresses ->
+                            if (cont.isActive) cont.resume(addresses.firstOrNull())
+                        }
+                    }
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                geocoder.getFromLocation(latitudine, longitudine, 1)?.firstOrNull()
+            }
+
+            indirizzo?.locality
+                ?: indirizzo?.subAdminArea
+                ?: indirizzo?.adminArea
+                ?: "La tua posizione"
+        } catch (_: Exception) {
+            "La tua posizione"
+        }
+    }
+}
+
