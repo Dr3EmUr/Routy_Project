@@ -44,7 +44,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     var numeroPuntiInteresse by mutableIntStateOf(10)
         private set
     val stepDistanzaRandomouty: List<Float> = buildList {
-        for (km in 5..50 step 5) add(km.toFloat())
+        add(50f)
         add(100f)
         for (km in 200..500 step 100) add(km.toFloat())
         for (km in 1000..5000 step 500) add(km.toFloat())

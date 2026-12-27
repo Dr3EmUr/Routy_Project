@@ -284,7 +284,7 @@ fun ImpostazioniScreen(
                             value = indiceSelezionato.toFloat(),
                             onValueChange = { posizione ->
                                 val nuovoIndice = posizione.roundToInt().coerceIn(0, stepsDistanza.lastIndex)
-                                viewModel.cambiaRaggioRandomouty(stepsDistanza[nuovoIndice])
+                                viewModel.cambiaRaggioRandomouty(nuovoRaggioKm = stepsDistanza[nuovoIndice])
                             },
                             valueRange = 0f..stepsDistanza.lastIndex.toFloat(),
                             steps = stepsDistanza.size - 2
@@ -295,7 +295,7 @@ fun ImpostazioniScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = viewModel.formattaDistanza(5f),
+                                text = viewModel.formattaDistanza(distanzaKm = stepsDistanza.first()),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

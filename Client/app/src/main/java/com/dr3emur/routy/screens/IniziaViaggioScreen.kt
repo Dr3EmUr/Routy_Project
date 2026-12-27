@@ -1,6 +1,20 @@
 package com.dr3emur.routy.screens
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Address
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.CancellationSignal
+import android.os.Looper
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,6 +39,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
@@ -61,48 +76,41 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
-import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioRequest
 import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioResponse
 import com.dr3emur.routy.models.AreaRicercaNearby
 import com.dr3emur.routy.models.PuntoInteresse
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.calcolaAreaDaViewport
 import com.dr3emur.routy.ottieniMapsApiKeyDaManifest
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.libraries.places.api.Places
+import com.google.android.libraries.places.api.model.AutocompletePrediction
 import com.google.android.libraries.places.api.model.AutocompleteSessionToken
 import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
+import com.google.android.libraries.places.api.net.PlacesClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import retrofit2.HttpException
-import kotlin.math.roundToInt
-import android.Manifest
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.pm.PackageManager
-import android.location.Address
-import android.location.Geocoder
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
-import android.os.Build
-import android.os.CancellationSignal
-import android.os.Looper
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.core.content.ContextCompat
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
+import retrofit2.HttpException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import java.util.Locale
 import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 
@@ -119,8 +127,19 @@ private data class MetaSelezionata(
     val paeseRiferimento: String,
     val indirizzoCompleto: String,
     val coordinate: LatLng,
-    val raggioMetri: Double? = null
+    val raggioMetri: Double? = null,
+    val notaRisoluzione: String? = null
 )
+
+private sealed interface EsitoRisoluzioneArea {
+    data class Successo(val place: Place, val nota: String) : EsitoRisoluzioneArea
+    data class Errore(val messaggio: String) : EsitoRisoluzioneArea
+}
+private sealed interface EsitoRandomouty {
+    data class Successo(val meta: MetaSelezionata) : EsitoRandomouty
+    data class Errore(val messaggio: String) : EsitoRandomouty
+}
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,14 +173,6 @@ fun IniziaViaggioScreen(
 
     var metaSelezionata by remember { mutableStateOf<MetaSelezionata?>(null) }
     var destinazioneCasuale by remember { mutableStateOf<String?>(null) }
-
-    val meteCasuali = listOf(
-        "Polignano a Mare, Puglia",
-        "Matera, Basilicata",
-        "Val d'Orcia, Toscana",
-        "Cinque Terre, Liguria",
-        "Lago di Braies, Trentino-Alto Adige"
-    )
 
     // Ricerca autocompletamento con ritardo di 300ms dall'ultima lettera digitata
     LaunchedEffect(ricerca) {
@@ -218,6 +229,8 @@ fun IniziaViaggioScreen(
         suggerimenti = emptyList()
         caricamentoSuggerimenti = false
         destinazioneCasuale = null
+        errorePlaces = null
+        metaSelezionata = null
 
         val client = placesClient ?: return
         val campi = listOf(
@@ -237,42 +250,103 @@ fun IniziaViaggioScreen(
             .addOnSuccessListener { response ->
                 sessionToken = AutocompleteSessionToken.newInstance()
                 val place = response.place
-                val coords = place.location
-                if (coords != null) {
-                    val nomeTrovato = place.displayName ?: item.titoloPrincipale
-                    val comune = estraiComuneDaPlace(place) ?: nomeTrovato
-                    val paese = estraiPaeseDaPlace(place) ?: ""
+                val nomeTrovato = place.displayName ?: item.titoloPrincipale
+                val tipi = place.placeTypes ?: emptyList()
+                val isNazione = "country" in tipi
+                val isRegione = "administrative_area_level_1" in tipi
+                val codiceIso = estraiCodicePaeseDaPlace(place)
 
-                    val viewport = place.viewport
-                    val area = if (viewport != null) {
-                        calcolaAreaDaViewport(
-                            viewport = viewport,
-                            types = place.placeTypes ?: emptyList()
-                        )
+                if (!isNazione && !isRegione) {
+                    val meta = costruisciMetaDaPlace(
+                        place = place,
+                        nomeRicercato = item.titoloPrincipale,
+                        sottotitoloFallback = item.sottotitolo,
+                        placeIdFallback = item.placeId
+                    )
+                    if (meta != null) {
+                        errorePlaces = null
+                        metaSelezionata = meta
                     } else {
-                        AreaRicercaNearby(
-                            centerLat = coords.latitude,
-                            centerLng = coords.longitude,
-                            radiusMetri = 3000.0
+                        metaSelezionata = null
+                        errorePlaces = "Coordinate non disponibili per $nomeTrovato."
+                    }
+                    return@addOnSuccessListener
+                }
+
+                scope.launch {
+                    val esitoRicerca = viewModel.eseguiConCaricamento<EsitoRisoluzioneArea>(
+                        messaggio = if (isNazione) {
+                            "Ricerca capitale di $nomeTrovato..."
+                        } else {
+                            "Ricerca capoluogo di $nomeTrovato..."
+                        },
+                        sottotitolo = "Individuazione della città principale."
+                    ) {
+                        val esito = if (isNazione) {
+                            risolviCapitaleNazione(codiceIso)
+                        } else {
+                            risolviCapoluogoRegione(nomeTrovato, codiceIso)
+                        }
+
+                        if (esito == null) {
+                            val messaggioErrore = if (isNazione) {
+                                "Impossibile trovare la capitale di $nomeTrovato. Verifica la connessione o cerca direttamente una città."
+                            } else {
+                                "Impossibile trovare il capoluogo di $nomeTrovato. Verifica la connessione o cerca direttamente una città."
+                            }
+                            return@eseguiConCaricamento EsitoRisoluzioneArea.Errore(messaggioErrore)
+                        }
+
+                        val placeCitta = trovaPlacePerCitta(
+                            placesClient = client,
+                            nomeCitta = esito.nomeCitta,
+                            codiceIsoPaese = codiceIso,
+                            campi = campi
+                        )
+
+                        if (placeCitta == null) {
+                            return@eseguiConCaricamento EsitoRisoluzioneArea.Errore(
+                                "Individuata \"${esito.nomeCitta}\", ma impossibile recuperarne i dati su Google Maps."
+                            )
+                        }
+
+                        EsitoRisoluzioneArea.Successo(
+                            place = placeCitta,
+                            nota = esito.descrizioneNota(nomeTrovato)
                         )
                     }
 
+                    when (esitoRicerca) {
+                        is EsitoRisoluzioneArea.Successo -> {
+                            val meta = costruisciMetaDaPlace(
+                                place = esitoRicerca.place,
+                                nomeRicercato = item.titoloPrincipale,
+                                sottotitoloFallback = item.sottotitolo,
+                                placeIdFallback = item.placeId,
+                                notaRisoluzione = esitoRicerca.nota
+                            )
+                            if (meta != null) {
+                                errorePlaces = null
+                                metaSelezionata = meta
+                            } else {
+                                metaSelezionata = null
+                                errorePlaces = "Coordinate non disponibili per la città individuata."
+                            }
+                        }
 
-                    metaSelezionata = MetaSelezionata(
-                        placeId = place.id ?: item.placeId,
-                        nomeRicercato = nomeTrovato,
-                        comuneRiferimento = comune,
-                        paeseRiferimento = paese,
-                        indirizzoCompleto = place.formattedAddress ?: item.sottotitolo,
-                        coordinate = coords,
-                        raggioMetri = area.radiusMetri
-                    )
+                        is EsitoRisoluzioneArea.Errore -> {
+                            metaSelezionata = null
+                            errorePlaces = esitoRicerca.messaggio
+                        }
+                    }
                 }
             }
             .addOnFailureListener { exc ->
+                metaSelezionata = null
                 errorePlaces = "Impossibile recuperare la posizione: ${exc.localizedMessage}"
             }
     }
+
     var erroreRouty by remember { mutableStateOf<String?>(null) }
 
     fun eseguiRoutyDaPosizione() {
@@ -329,6 +403,120 @@ fun IniziaViaggioScreen(
             erroreRouty = "Permesso di posizione necessario per usare la funzione Routy."
         }
     }
+    var erroreRandomouty by remember { mutableStateOf<String?>(null) }
+
+    fun eseguiRandomouty() {
+        erroreRandomouty = null
+        val client = placesClient
+        if (client == null) {
+            erroreRandomouty = "API Key di Google Maps non trovata nel Manifest."
+            return
+        }
+
+        val illimitato = viewModel.isRaggioIllimitato
+        val raggioKm = viewModel.raggioRandomoutyKm.toDouble()
+        val etichettaRaggio = viewModel.formattaDistanza(viewModel.raggioRandomoutyKm)
+        val tappeScelte = viewModel.numeroPuntiInteresse
+
+        if (!illimitato && raggioKm <= 0.0) {
+            erroreRandomouty = "Raggio non valido. Controlla le impostazioni."
+            return
+        }
+
+        if (!illimitato && !isPosizioneAttiva(context)) {
+            erroreRandomouty = "Attiva la posizione (GPS) sul dispositivo per usare R(andom)outy con limite di distanza."
+            return
+        }
+
+        scope.launch {
+            val esito = viewModel.eseguiConCaricamento<EsitoRandomouty>(
+                messaggio = "Scelta meta casuale...",
+                sottotitolo = if (illimitato) {
+                    "Cerchiamo una capitale casuale nel mondo."
+                } else {
+                    "Cerchiamo una città grande entro $etichettaRaggio."
+                }
+            ) {
+                val posizione = if (illimitato) {
+                    null
+                } else {
+                    ottieniPosizioneAttualeUtente(context)
+                }
+
+                if (!illimitato && posizione == null) {
+                    return@eseguiConCaricamento EsitoRandomouty.Errore(
+                        "Impossibile rilevare la tua posizione attuale. Riprova tra poco."
+                    )
+                }
+
+                val raggioMetriMax = if (illimitato) null else raggioKm * 1000.0
+                val candidati = trovaCandidatiCasuali(
+                    latUtente = posizione?.latitude,
+                    lonUtente = posizione?.longitude,
+                    raggioKm = if (illimitato) null else raggioKm
+                )
+
+                if (candidati.isEmpty()) {
+                    val msg = if (illimitato) {
+                        "Impossibile recuperare una capitale casuale. Verifica la connessione e riprova."
+                    } else {
+                        "Nessuna città grande o capitale trovata entro $etichettaRaggio. Prova ad aumentare il raggio nelle Impostazioni."
+                    }
+                    return@eseguiConCaricamento EsitoRandomouty.Errore(msg)
+                }
+
+                val meta = selezionaMetaCasualeSuPlaces(
+                    placesClient = client,
+                    candidati = candidati,
+                    latUtente = posizione?.latitude,
+                    lonUtente = posizione?.longitude,
+                    raggioMetriMax = raggioMetriMax
+                )
+
+                if (meta == null) {
+                    return@eseguiConCaricamento EsitoRandomouty.Errore(
+                        "Impossibile recuperare i dati della meta casuale su Google Maps. Riprova."
+                    )
+                }
+
+                EsitoRandomouty.Successo(meta)
+            }
+
+            when (esito) {
+                is EsitoRandomouty.Successo -> {
+                    val meta = esito.meta
+                    destinazioneCasuale = meta.comuneRiferimento
+                    avviaEsplorazioneVersoServer(
+                        viewModel = viewModel,
+                        scope = scope,
+                        destinazione = meta.comuneRiferimento,
+                        numeroTappe = tappeScelte,
+                        latitudine = meta.coordinate.latitude,
+                        longitudine = meta.coordinate.longitude,
+                        placeId = meta.placeId,
+                        raggioMetri = meta.raggioMetri
+                    )
+                }
+
+                is EsitoRandomouty.Errore -> {
+                    erroreRandomouty = esito.messaggio
+                }
+            }
+        }
+    }
+
+    val launcherPermessiRandomouty = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permessi ->
+        val concesso = permessi[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permessi[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (concesso) {
+            eseguiRandomouty()
+        } else {
+            erroreRandomouty = "Permesso di posizione necessario per cercare una meta casuale nel raggio impostato."
+        }
+    }
+
 
 
     Scaffold(
@@ -614,9 +802,16 @@ fun IniziaViaggioScreen(
                                 fontWeight = FontWeight.Bold
                             )
 
-                            if (!meta.nomeRicercato.equals(meta.comuneRiferimento, ignoreCase = true)) {
+                            val testoSottotitolo = meta.notaRisoluzione
+                                ?: if (!meta.nomeRicercato.equals(meta.comuneRiferimento, ignoreCase = true)) {
+                                    "Punto selezionato: ${meta.nomeRicercato}"
+                                } else {
+                                    null
+                                }
+
+                            if (testoSottotitolo != null) {
                                 Text(
-                                    text = "Punto selezionato: ${meta.nomeRicercato}",
+                                    text = testoSottotitolo,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -710,6 +905,7 @@ fun IniziaViaggioScreen(
                         }
                     }
                 }
+
                 // 4. Riquadro unico Routy (Slider raggio + Pulsante avvio da posizione utente)
                 val stepsRouty = viewModel.stepDistanzaRouty
                 val raggioRoutyKm = viewModel.raggioRoutyKm
@@ -856,7 +1052,7 @@ fun IniziaViaggioScreen(
                 }
 
 
-                // 4. Pulsante R(andom)outy
+                // 5. Pulsante R(andom)outy
                 val testoPulsanteRandom = if (viewModel.isRaggioIllimitato) {
                     "R(andom)outy • Senza limiti"
                 } else {
@@ -865,8 +1061,33 @@ fun IniziaViaggioScreen(
 
                 Button(
                     onClick = {
+                        erroreRandomouty = null
                         metaSelezionata = null
-                        destinazioneCasuale = meteCasuali.random()
+                        destinazioneCasuale = null
+
+                        if (viewModel.isRaggioIllimitato) {
+                            eseguiRandomouty()
+                        } else {
+                            val hasFine = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.ACCESS_FINE_LOCATION
+                            ) == PackageManager.PERMISSION_GRANTED
+                            val hasCoarse = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            ) == PackageManager.PERMISSION_GRANTED
+
+                            if (hasFine || hasCoarse) {
+                                eseguiRandomouty()
+                            } else {
+                                launcherPermessiRandomouty.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            }
+                        }
                     },
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -881,11 +1102,19 @@ fun IniziaViaggioScreen(
                     )
                 }
 
+                erroreRandomouty?.let { err ->
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
                 destinazioneCasuale?.let { meta ->
                     val intestazioneMeta = if (viewModel.isRaggioIllimitato) {
-                        "Meta suggerita (${viewModel.numeroPuntiInteresse} tappe • nessun limite):"
+                        "Avvio viaggio (${viewModel.numeroPuntiInteresse} tappe • nessun limite):"
                     } else {
-                        "Meta suggerita (${viewModel.numeroPuntiInteresse} tappe • entro ${viewModel.formattaDistanza(viewModel.raggioRandomoutyKm)}):"
+                        "Avvio viaggio (${viewModel.numeroPuntiInteresse} tappe • entro ${viewModel.formattaDistanza(viewModel.raggioRandomoutyKm)}):"
                     }
 
                     Card(
@@ -907,6 +1136,23 @@ fun IniziaViaggioScreen(
     }
 }
 
+private enum class TipoRisoluzioneCitta {
+    CAPITALE,
+    CAPOLUOGO,
+    PIU_POPOLOSA
+}
+
+private data class RisultatoRisoluzioneCitta(
+    val nomeCitta: String,
+    val tipo: TipoRisoluzioneCitta
+) {
+    fun descrizioneNota(nomeArea: String): String = when (tipo) {
+        TipoRisoluzioneCitta.CAPITALE -> "Capitale di $nomeArea"
+        TipoRisoluzioneCitta.CAPOLUOGO -> "Capoluogo di $nomeArea"
+        TipoRisoluzioneCitta.PIU_POPOLOSA -> "Città più popolosa di $nomeArea"
+    }
+}
+
 private fun estraiComuneDaPlace(place: Place): String? {
     val componenti = place.addressComponents?.asList() ?: return null
 
@@ -921,6 +1167,314 @@ private fun estraiComuneDaPlace(place: Place): String? {
 private fun estraiPaeseDaPlace(place: Place): String? {
     val componenti = place.addressComponents?.asList() ?: return null
     return componenti.firstOrNull { "country" in it.types }?.name
+}
+
+private fun estraiCodicePaeseDaPlace(place: Place): String? {
+    val componenti = place.addressComponents?.asList() ?: return null
+    return componenti.firstOrNull { "country" in it.types }
+        ?.shortName
+        ?.uppercase(Locale.ROOT)
+}
+
+private fun costruisciMetaDaPlace(
+    place: Place,
+    nomeRicercato: String,
+    sottotitoloFallback: String,
+    placeIdFallback: String,
+    notaRisoluzione: String? = null
+): MetaSelezionata? {
+    val coords = place.location ?: return null
+    val nomeTrovato = place.displayName ?: nomeRicercato
+    val comune = estraiComuneDaPlace(place) ?: nomeTrovato
+    val paese = estraiPaeseDaPlace(place) ?: ""
+    val viewport = place.viewport
+    val area = if (viewport != null) {
+        calcolaAreaDaViewport(
+            viewport = viewport,
+            types = place.placeTypes ?: emptyList()
+        )
+    } else {
+        AreaRicercaNearby(
+            centerLat = coords.latitude,
+            centerLng = coords.longitude,
+            radiusMetri = 3000.0
+        )
+    }
+
+    return MetaSelezionata(
+        placeId = place.id ?: placeIdFallback,
+        nomeRicercato = nomeRicercato,
+        comuneRiferimento = comune,
+        paeseRiferimento = paese,
+        indirizzoCompleto = place.formattedAddress ?: sottotitoloFallback,
+        coordinate = coords,
+        raggioMetri = area.radiusMetri,
+        notaRisoluzione = notaRisoluzione
+    )
+}
+
+private suspend fun risolviCapitaleNazione(codiceIso: String?): RisultatoRisoluzioneCitta? {
+    val iso = codiceIso?.takeIf { it.matches(Regex("^[A-Z]{2}$")) } ?: return null
+    return withContext(Dispatchers.IO) {
+        try {
+            // 1. Tentativo primario: REST Countries
+            val testo = eseguiGetTesto("https://restcountries.com/v3.1/alpha/$iso?fields=capital")
+                ?.trim()
+
+            if (testo != null) {
+                val obj = if (testo.startsWith("[")) {
+                    JSONArray(testo).optJSONObject(0)
+                } else {
+                    JSONObject(testo)
+                }
+
+                val capitaleRest = obj?.optJSONArray("capital")
+                    ?.optString(0)
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+
+                if (capitaleRest != null) {
+                    return@withContext RisultatoRisoluzioneCitta(
+                        nomeCitta = capitaleRest,
+                        tipo = TipoRisoluzioneCitta.CAPITALE
+                    )
+                }
+            }
+
+            // 2. Fallback dinamico: Wikidata (P297 = codice ISO, P36 = capitale)
+            val queryWikidata = """
+                SELECT ?capLabel WHERE {
+                  ?paese wdt:P297 "$iso" ;
+                         wdt:P36 ?cap .
+                  SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". }
+                } LIMIT 1
+            """.trimIndent()
+
+            val capitaleWikidata = eseguiSparqlSingoloValore(queryWikidata, "capLabel")
+            capitaleWikidata?.let {
+                RisultatoRisoluzioneCitta(it, TipoRisoluzioneCitta.CAPITALE)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+}
+
+private suspend fun risolviCapoluogoRegione(
+    nomeRegione: String,
+    codiceIsoPaese: String?
+): RisultatoRisoluzioneCitta? {
+    return withContext(Dispatchers.IO) {
+        try {
+            val nomePulito = nomeRegione.substringBefore("/").trim()
+            val ids = (cercaIdWikidata(nomePulito, "it") + cercaIdWikidata(nomePulito, "en"))
+                .distinct()
+                .take(8)
+            if (ids.isEmpty()) return@withContext null
+
+            val valuesQid = ids.joinToString(" ") { "wd:$it" }
+            val vincoloPaese = if (codiceIsoPaese != null && codiceIsoPaese.matches(Regex("^[A-Z]{2}$"))) {
+                """
+                ?paese wdt:P297 "$codiceIsoPaese" .
+                ?regione wdt:P17 ?paese .
+                """.trimIndent()
+            } else {
+                ""
+            }
+
+            // Prima le suddivisioni di primo livello (Q10864048), poi le entità amministrative generiche (Q56061)
+            val classiAmministrative = listOf("wd:Q10864048", "wd:Q56061")
+
+            // 1. Capoluogo ufficiale (P36)
+            for (classe in classiAmministrative) {
+                val queryCapoluogo = """
+                    SELECT ?capLabel WHERE {
+                      VALUES ?regione { $valuesQid }
+                      $vincoloPaese
+                      ?regione wdt:P31/wdt:P279* $classe ;
+                               wdt:P36 ?cap .
+                      SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". }
+                    } LIMIT 1
+                """.trimIndent()
+
+                val capoluogo = eseguiSparqlSingoloValore(queryCapoluogo, "capLabel")
+                if (capoluogo != null) {
+                    return@withContext RisultatoRisoluzioneCitta(
+                        nomeCitta = capoluogo,
+                        tipo = TipoRisoluzioneCitta.CAPOLUOGO
+                    )
+                }
+            }
+
+            // 2. Fallback dinamico se non esiste un capoluogo ufficiale: città più popolosa (P1082)
+            for (classe in classiAmministrative) {
+                val queryPiuPopolosa = """
+                    SELECT ?cittaLabel WHERE {
+                      VALUES ?regione { $valuesQid }
+                      $vincoloPaese
+                      ?regione wdt:P31/wdt:P279* $classe .
+                      { ?citta wdt:P131 ?regione . }
+                      UNION
+                      { ?citta wdt:P131/wdt:P131 ?regione . }
+                      FILTER(?citta != ?regione)
+                      VALUES ?tipo { wd:Q515 wd:Q3957 wd:Q15284 wd:Q486972 }
+                      ?citta wdt:P31 ?tipo ;
+                             wdt:P1082 ?pop .
+                      SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". }
+                    } ORDER BY DESC(?pop) LIMIT 1
+                """.trimIndent()
+
+                val piuPopolosa = eseguiSparqlSingoloValore(queryPiuPopolosa, "cittaLabel")
+                if (piuPopolosa != null) {
+                    return@withContext RisultatoRisoluzioneCitta(
+                        nomeCitta = piuPopolosa,
+                        tipo = TipoRisoluzioneCitta.PIU_POPOLOSA
+                    )
+                }
+            }
+
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+}
+
+private fun cercaIdWikidata(nome: String, lingua: String): List<String> {
+    return try {
+        val q = URLEncoder.encode(nome, "UTF-8")
+        val url = "https://www.wikidata.org/w/api.php" +
+                "?action=wbsearchentities&search=$q&language=$lingua&uselang=$lingua&type=item&limit=5&format=json"
+        val risposta = eseguiGetTesto(url) ?: return emptyList()
+        val array = JSONObject(risposta).optJSONArray("search") ?: return emptyList()
+        buildList {
+            for (i in 0 until array.length()) {
+                val id = array.optJSONObject(i)?.optString("id").orEmpty()
+                if (id.matches(Regex("^Q\\d+$"))) add(id)
+            }
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+}
+
+private fun eseguiSparqlSingoloValore(query: String, nomeVariabile: String): String? {
+    return try {
+        val q = URLEncoder.encode(query, "UTF-8")
+        val url = "https://query.wikidata.org/sparql?format=json&query=$q"
+        val risposta = eseguiGetTesto(
+            urlString = url,
+            accept = "application/sparql-results+json"
+        ) ?: return null
+
+        val primo = JSONObject(risposta)
+            .optJSONObject("results")
+            ?.optJSONArray("bindings")
+            ?.optJSONObject(0)
+            ?: return null
+
+        primo.optJSONObject(nomeVariabile)
+            ?.optString("value")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.matches(Regex("^Q\\d+$")) }
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun eseguiGetTesto(
+    urlString: String,
+    accept: String = "application/json",
+    readTimeoutMs: Int = 8_000
+): String? {
+    val conn = (URL(urlString).openConnection() as? HttpURLConnection) ?: return null
+    return try {
+        conn.requestMethod = "GET"
+        conn.connectTimeout = 5_000
+        conn.readTimeout = readTimeoutMs
+        conn.setRequestProperty("User-Agent", "RoutyApp/1.0 (Android)")
+        conn.setRequestProperty("Accept", accept)
+        if (conn.responseCode in 200..299) {
+            conn.inputStream.bufferedReader().use { it.readText() }
+        } else {
+            null
+        }
+    } finally {
+        conn.disconnect()
+    }
+}
+
+private suspend fun trovaPlacePerCitta(
+    placesClient: PlacesClient,
+    nomeCitta: String,
+    codiceIsoPaese: String?,
+    campi: List<Place.Field>
+): Place? {
+    val token = AutocompleteSessionToken.newInstance()
+    val predizioni = cercaPredizioniCitta(placesClient, nomeCitta, codiceIsoPaese, token, soloLocalita = true)
+        .ifEmpty {
+            cercaPredizioniCitta(placesClient, nomeCitta, codiceIsoPaese, token, soloLocalita = false)
+        }
+
+    val scelta = predizioni.firstOrNull {
+        it.getPrimaryText(null).toString().equals(nomeCitta, ignoreCase = true)
+    } ?: predizioni.firstOrNull() ?: return null
+
+    return fetchPlaceSuspend(placesClient, scelta.placeId, campi, token)
+}
+
+private suspend fun cercaPredizioniCitta(
+    placesClient: PlacesClient,
+    nomeCitta: String,
+    codiceIsoPaese: String?,
+    sessionToken: AutocompleteSessionToken,
+    soloLocalita: Boolean
+): List<AutocompletePrediction> {
+    val builder = FindAutocompletePredictionsRequest.builder()
+        .setSessionToken(sessionToken)
+        .setQuery(nomeCitta)
+
+    if (!codiceIsoPaese.isNullOrBlank()) {
+        builder.setCountries(listOf(codiceIsoPaese))
+    }
+    if (soloLocalita) {
+        builder.setTypesFilter(listOf("locality"))
+    }
+
+    return suspendCancellableCoroutine { cont ->
+        placesClient.findAutocompletePredictions(builder.build())
+            .addOnSuccessListener { response ->
+                if (cont.isActive) cont.resume(response.autocompletePredictions)
+            }
+            .addOnFailureListener {
+                if (cont.isActive) cont.resume(emptyList())
+            }
+    }
+}
+
+private suspend fun fetchPlaceSuspend(
+    placesClient: PlacesClient,
+    placeId: String,
+    campi: List<Place.Field>,
+    sessionToken: AutocompleteSessionToken
+): Place? {
+    val request = FetchPlaceRequest.builder(placeId, campi)
+        .setSessionToken(sessionToken)
+        .build()
+
+    return suspendCancellableCoroutine { cont ->
+        placesClient.fetchPlace(request)
+            .addOnSuccessListener { response ->
+                if (cont.isActive) cont.resume(response.place)
+            }
+            .addOnFailureListener {
+                if (cont.isActive) cont.resume(null)
+            }
+    }
 }
 
 fun avviaEsplorazioneVersoServer(
@@ -947,33 +1501,33 @@ fun avviaEsplorazioneVersoServer(
                 sottotitolo = "Stiamo selezionando $numeroTappe tappe adatte al tuo profilo."
             ) {
                 viewModel.routyClient.creaItinerario(
-                creaItinerarioRequest = CreaItinerarioRequest(
-                    destinazione = destinazione,
-                    paese = "Italia", // TODO: Da sistemare il fatto del paese
-                    longitudine = latitudine, // da qualche parte vengono invertite smh
-                    latitudine = longitudine,
-                    raggioRicerca = raggioDaUsare,
-                    numeroLuoghi = numeroTappe
-                ))
+                    creaItinerarioRequest = CreaItinerarioRequest(
+                        destinazione = destinazione,
+                        paese = "Italia", // TODO: Da sistemare il fatto del paese
+                        longitudine = latitudine, // da qualche parte vengono invertite smh
+                        latitudine = longitudine,
+                        raggioRicerca = raggioDaUsare,
+                        numeroLuoghi = numeroTappe
+                    )
+                )
             }
 
-            Log.d("TEST",viaggioGenerato.viaggio.destinazione)
-            Log.d("TEST",viaggioGenerato.viaggio.puntiDiInteresse.size.toString())
+            Log.d("TEST", viaggioGenerato.viaggio.destinazione)
+            Log.d("TEST", viaggioGenerato.viaggio.puntiDiInteresse.size.toString())
 
             viewModel.avviaNuovaEsplorazione(
                 viaggio = viaggioGenerato.viaggio
             )
-        }catch(e :  HttpException){
-            Log.w("CreaItinerarioRequest","c'è stato un errore nel creare un nuovo viaggio")
-            Log.w("CreaItinerarioRequest",e.message.toString())
+        } catch (e: HttpException) {
+            Log.w("CreaItinerarioRequest", "c'è stato un errore nel creare un nuovo viaggio")
+            Log.w("CreaItinerarioRequest", e.message.toString())
             when (e.code()) {
-                404 -> Log.w("Non siamo riusciti a trovare luoghi pertinenti",e.message.toString())
+                404 -> Log.w("Non siamo riusciti a trovare luoghi pertinenti", e.message.toString())
             }
 
-        }
-        catch (e: Exception) {
-            Log.w("CreaItinerarioRequest","c'è stato un errore nel creare un nuovo viaggio")
-            Log.w("CreaItinerarioRequest",e.message.toString())
+        } catch (e: Exception) {
+            Log.w("CreaItinerarioRequest", "c'è stato un errore nel creare un nuovo viaggio")
+            Log.w("CreaItinerarioRequest", e.message.toString())
 
             viewModel.mostraErroreDaEccezione(
                 throwable = e,
@@ -1012,11 +1566,11 @@ private fun generaPuntiInteresseSimulati(
             indirizzo = "$destinazione, Tappa $indice",
             latitudine = latBase + offsetLat,
             longitudine = lngBase + offsetLng,
-            expPremio= 50,
-
+            expPremio = 50
         )
     }
 }
+
 private fun isPosizioneAttiva(context: Context): Boolean {
     val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
     val gps = runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
@@ -1140,5 +1694,319 @@ private suspend fun ottieniNomeLocalitaDaCoordinate(
             "La tua posizione"
         }
     }
+}
+private data class CandidatoMetaCasuale(
+    val nomeCitta: String,
+    val codiceIsoPaese: String?,
+    val latitudine: Double,
+    val longitudine: Double,
+    val isCapitale: Boolean,
+    val distanzaMetri: Double = 0.0
+)
+
+private val REGEX_POINT_WKT = Regex("""Point\(\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*\)""")
+
+private suspend fun trovaCandidatiCasuali(
+    latUtente: Double?,
+    lonUtente: Double?,
+    raggioKm: Double?
+): List<CandidatoMetaCasuale> {
+    return withContext(Dispatchers.IO) {
+        try {
+            // 1. Nessun limite: capitale casuale mondiale (REST Countries -> backup Wikidata)
+            if (raggioKm == null || latUtente == null || lonUtente == null) {
+                val capitaliRest = runCatching { caricaCapitaliRestCountries() }.getOrDefault(emptyList())
+                if (capitaliRest.isNotEmpty()) return@withContext capitaliRest
+                return@withContext runCatching { caricaCapitaliWikidata() }.getOrDefault(emptyList())
+            }
+
+            val raggioMetriMax = raggioKm * 1000.0
+
+            // 2. Raggio <= 250 km: prima città grandi/medie per popolazione su Wikidata
+            if (raggioKm <= 250.0) {
+                val citta = cercaCittaGrandiWikidata(latUtente, lonUtente, raggioKm)
+                if (citta.isNotEmpty()) return@withContext citta
+
+                // Fallback dentro lo stesso raggio: solo capitali
+                return@withContext caricaCapitaliNelRaggio(latUtente, lonUtente, raggioMetriMax)
+            }
+
+            // 3. Raggio > 250 km: prima capitali dentro il raggio (veloce e senza timeout)
+            val capitali = caricaCapitaliNelRaggio(latUtente, lonUtente, raggioMetriMax)
+            if (capitali.isNotEmpty()) return@withContext capitali
+
+            // Fallback se nessuna capitale ricade nel raggio: città grandi entro 250 km
+            cercaCittaGrandiWikidata(latUtente, lonUtente, 250.0)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+}
+
+private fun cercaCittaGrandiWikidata(
+    latUtente: Double,
+    lonUtente: Double,
+    raggioKm: Double
+): List<CandidatoMetaCasuale> {
+    val sogliePopolazione = when {
+        raggioKm >= 120.0 -> listOf(100_000L, 50_000L, 20_000L)
+        raggioKm >= 50.0 -> listOf(50_000L, 25_000L, 12_000L)
+        else -> listOf(25_000L, 10_000L)
+    }
+    val raggioMetriMax = raggioKm * 1000.0
+
+    for (minPop in sogliePopolazione) {
+        val query = costruisciQueryCittaWikidata(
+            lat = latUtente,
+            lon = lonUtente,
+            raggioKm = raggioKm,
+            minPopolazione = minPop
+        )
+        val bindings = eseguiSparqlListaBindings(query, readTimeoutMs = 15_000) ?: continue
+        val filtrati = estraiCandidatiDaBindings(bindings, "cittaLabel", isCapitale = false)
+            .map { c ->
+                c.copy(distanzaMetri = calcolaDistanzaMetri(latUtente, lonUtente, c.latitudine, c.longitudine))
+            }
+            .filter { it.distanzaMetri <= raggioMetriMax }
+
+        if (filtrati.isNotEmpty()) {
+            val distanti = filtrati.filter { it.distanzaMetri >= 2_000.0 }
+            return if (distanti.isNotEmpty()) distanti else filtrati
+        }
+    }
+    return emptyList()
+}
+
+private fun costruisciQueryCittaWikidata(
+    lat: Double,
+    lon: Double,
+    raggioKm: Double,
+    minPopolazione: Long
+): String {
+    val lonStr = String.format(Locale.US, "%.5f", lon)
+    val latStr = String.format(Locale.US, "%.5f", lat)
+    val raggioStr = String.format(Locale.US, "%.1f", raggioKm)
+
+    return """
+        SELECT DISTINCT ?cittaLabel ?coord ?pop ?iso WHERE {
+          SERVICE wikibase:around {
+            ?citta wdt:P625 ?coord .
+            bd:serviceParam wikibase:center "Point($lonStr $latStr)"^^geo:wktLiteral .
+            bd:serviceParam wikibase:radius "$raggioStr" .
+          }
+          VALUES ?tipo {
+            wd:Q515 wd:Q1549591 wd:Q5119 wd:Q3957
+            wd:Q747074 wd:Q484170 wd:Q2074737 wd:Q262166 wd:Q1093829
+            wd:Q15284 wd:Q486972
+          }
+          ?citta wdt:P31 ?tipo ;
+                 wdt:P1082 ?pop .
+          FILTER(?pop >= $minPopolazione)
+          OPTIONAL {
+            ?citta wdt:P17 ?paese .
+            ?paese wdt:P297 ?iso .
+          }
+          SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". }
+        } ORDER BY DESC(?pop) LIMIT 80
+    """.trimIndent()
+}
+
+private fun caricaCapitaliNelRaggio(
+    latUtente: Double,
+    lonUtente: Double,
+    raggioMetriMax: Double
+): List<CandidatoMetaCasuale> {
+    val tutte = runCatching { caricaCapitaliRestCountries() }.getOrDefault(emptyList())
+        .ifEmpty { runCatching { caricaCapitaliWikidata() }.getOrDefault(emptyList()) }
+
+    val dentroRaggio = tutte
+        .map { cap ->
+            cap.copy(distanzaMetri = calcolaDistanzaMetri(latUtente, lonUtente, cap.latitudine, cap.longitudine))
+        }
+        .filter { it.distanzaMetri <= raggioMetriMax }
+
+    if (dentroRaggio.isEmpty()) return emptyList()
+    val distanti = dentroRaggio.filter { it.distanzaMetri >= 2_000.0 }
+    return if (distanti.isNotEmpty()) distanti else dentroRaggio
+}
+
+private fun caricaCapitaliRestCountries(): List<CandidatoMetaCasuale> {
+    val testo = eseguiGetTesto(
+        urlString = "https://restcountries.com/v3.1/all?fields=cca2,capital,capitalInfo",
+        readTimeoutMs = 10_000
+    )?.trim() ?: return emptyList()
+
+    if (!testo.startsWith("[")) return emptyList()
+
+    val array = JSONArray(testo)
+    return buildList {
+        for (i in 0 until array.length()) {
+            val obj = array.optJSONObject(i) ?: continue
+            val iso = obj.optString("cca2").trim().uppercase(Locale.ROOT)
+                .takeIf { it.matches(Regex("^[A-Z]{2}$")) }
+            val capitale = obj.optJSONArray("capital")
+                ?.optString(0)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: continue
+            val latLng = obj.optJSONObject("capitalInfo")?.optJSONArray("latlng")
+            val lat = if (latLng != null && latLng.length() >= 2) latLng.optDouble(0, Double.NaN) else Double.NaN
+            val lon = if (latLng != null && latLng.length() >= 2) latLng.optDouble(1, Double.NaN) else Double.NaN
+
+            if (!lat.isNaN() && !lon.isNaN() && lat in -90.0..90.0 && lon in -180.0..180.0) {
+                add(
+                    CandidatoMetaCasuale(
+                        nomeCitta = capitale,
+                        codiceIsoPaese = iso,
+                        latitudine = lat,
+                        longitudine = lon,
+                        isCapitale = true
+                    )
+                )
+            }
+        }
+    }.distinctBy { it.nomeCitta.lowercase(Locale.ROOT) }
+}
+
+private fun caricaCapitaliWikidata(): List<CandidatoMetaCasuale> {
+    val query = """
+        SELECT DISTINCT ?capLabel ?coord ?iso WHERE {
+          ?paese wdt:P31 wd:Q3624078 ;
+                 wdt:P36 ?cap .
+          ?cap wdt:P625 ?coord .
+          OPTIONAL { ?paese wdt:P297 ?iso . }
+          SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". }
+        } LIMIT 250
+    """.trimIndent()
+
+    val bindings = eseguiSparqlListaBindings(query, readTimeoutMs = 15_000) ?: return emptyList()
+    return estraiCandidatiDaBindings(bindings, "capLabel", isCapitale = true)
+}
+
+private fun eseguiSparqlListaBindings(
+    query: String,
+    readTimeoutMs: Int = 12_000
+): JSONArray? {
+    return try {
+        val q = URLEncoder.encode(query, "UTF-8")
+        val url = "https://query.wikidata.org/sparql?format=json&query=$q"
+        val risposta = eseguiGetTesto(
+            urlString = url,
+            accept = "application/sparql-results+json",
+            readTimeoutMs = readTimeoutMs
+        ) ?: return null
+
+        JSONObject(risposta)
+            .optJSONObject("results")
+            ?.optJSONArray("bindings")
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun estraiCandidatiDaBindings(
+    bindings: JSONArray,
+    nomeVariabileLabel: String,
+    isCapitale: Boolean
+): List<CandidatoMetaCasuale> {
+    return buildList {
+        for (i in 0 until bindings.length()) {
+            val row = bindings.optJSONObject(i) ?: continue
+            val nome = row.optJSONObject(nomeVariabileLabel)
+                ?.optString("value")
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && !it.matches(Regex("^Q\\d+$")) }
+                ?: continue
+            val wkt = row.optJSONObject("coord")?.optString("value").orEmpty()
+            val match = REGEX_POINT_WKT.find(wkt) ?: continue
+            val lon = match.groupValues[1].toDoubleOrNull() ?: continue
+            val lat = match.groupValues[2].toDoubleOrNull() ?: continue
+            val iso = row.optJSONObject("iso")
+                ?.optString("value")
+                ?.trim()
+                ?.uppercase(Locale.ROOT)
+                ?.takeIf { it.matches(Regex("^[A-Z]{2}$")) }
+
+            if (lat in -90.0..90.0 && lon in -180.0..180.0) {
+                add(
+                    CandidatoMetaCasuale(
+                        nomeCitta = nome,
+                        codiceIsoPaese = iso,
+                        latitudine = lat,
+                        longitudine = lon,
+                        isCapitale = isCapitale
+                    )
+                )
+            }
+        }
+    }.distinctBy { it.nomeCitta.lowercase(Locale.ROOT) }
+}
+
+private suspend fun selezionaMetaCasualeSuPlaces(
+    placesClient: PlacesClient,
+    candidati: List<CandidatoMetaCasuale>,
+    latUtente: Double?,
+    lonUtente: Double?,
+    raggioMetriMax: Double?
+): MetaSelezionata? {
+    val campi = listOf(
+        Place.Field.ID,
+        Place.Field.DISPLAY_NAME,
+        Place.Field.FORMATTED_ADDRESS,
+        Place.Field.LOCATION,
+        Place.Field.ADDRESS_COMPONENTS,
+        Place.Field.VIEWPORT,
+        Place.Field.TYPES
+    )
+
+    for (candidato in candidati.shuffled().take(5)) {
+        val place = trovaPlacePerCitta(
+            placesClient = placesClient,
+            nomeCitta = candidato.nomeCitta,
+            codiceIsoPaese = candidato.codiceIsoPaese,
+            campi = campi
+        ) ?: continue
+
+        val coordsPlace = place.location ?: continue
+        if (latUtente != null && lonUtente != null && raggioMetriMax != null) {
+            val distanzaReale = calcolaDistanzaMetri(
+                lat1 = latUtente,
+                lon1 = lonUtente,
+                lat2 = coordsPlace.latitude,
+                lon2 = coordsPlace.longitude
+            )
+            if (distanzaReale > raggioMetriMax) continue
+        }
+
+        val nota = if (candidato.isCapitale) {
+            if (raggioMetriMax == null) "Capitale scelta casualmente" else "Capitale nel tuo raggio"
+        } else {
+            "Città scelta casualmente nel tuo raggio"
+        }
+
+        val meta = costruisciMetaDaPlace(
+            place = place,
+            nomeRicercato = place.displayName ?: candidato.nomeCitta,
+            sottotitoloFallback = "",
+            placeIdFallback = place.id ?: "",
+            notaRisoluzione = nota
+        )
+        if (meta != null) return meta
+    }
+
+    return null
+}
+
+private fun calcolaDistanzaMetri(
+    lat1: Double,
+    lon1: Double,
+    lat2: Double,
+    lon2: Double
+): Double {
+    val risultato = FloatArray(1)
+    Location.distanceBetween(lat1, lon1, lat2, lon2, risultato)
+    return risultato[0].toDouble()
 }
 
