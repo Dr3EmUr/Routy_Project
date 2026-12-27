@@ -161,26 +161,22 @@ viaggiFlowRouter.post("/creaItinerario", authenticateToken, async (req, res) => 
         return res.status(404).send("L'utente con cui sei registrato non esiste")
 
     const numLuoghi = calculateNumPlacesByCategory(userData, reqBody.numeroLuoghi)
+    console.log(numLuoghi)
     const promises: Promise<Response>[] = []
     for (let i = 0; i < numLuoghi.length; i++) {
         const categoryTags = getCategoryTags(numLuoghi[i].categoria)
         promises[i] = SearchNearby(reqBody.longitudine, reqBody.latitudine, Math.floor(reqBody.raggioRicerca), numLuoghi[i].nLuoghi, categoryTags, mapsFieldMask)
     }
 
-
     const responses = await Promise.all(promises)
-    for (let i = 0; i < responses.length; i++)
-    {
-        const x = responses[i]
-
-        if (!x.ok)
-            return res.status(500).send("C'è stato un errore nel chiamare le API di maps")
-    }
     let numLuoghiTrovati = 0
     let googleMapsData : GoogleMapsData[] = [] 
     for (let i = 0; i < responses.length; i++)
     {
         const x = responses[i]
+        if (!x.ok)
+            return res.status(500).send("C'è stato un errore nel chiamare le API di maps")
+
         let data: { places: GoogleMapsData[] } | undefined | null = await x.json()
         if (!data || !data.places || numLuoghi[i].nLuoghi == 0)
             continue
