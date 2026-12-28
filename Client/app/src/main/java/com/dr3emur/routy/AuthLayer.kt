@@ -132,4 +132,9 @@ class AuthLayer(context: Context, routyClient: ApiInterface, tokenManager: Token
             expTotali = expTotali
         )
     }
+
+    fun getBadgeCorrenti()
+    {
+
+    }
 }
