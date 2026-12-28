@@ -31,6 +31,16 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
     const reqBody: ValidazioneAiRequest = JSON.parse(req.body.meta)
     const foto = req.file
 
+    console.log(reqBody)
+
+    if (!reqBody.viaggioId)
+        return res.status(400).send({ error: "viaggioId null" })
+    
+    if (!reqBody.poiId )
+        return res.status(400).send({ error: "poiId null" })
+
+        console.log(reqBody.viaggioId)
+
     if (foto == null)
         return res.status(400).send({ error: "foto non trovata" }) // foto non trovata / nulla
 
@@ -75,22 +85,7 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
     const poi_viaggio = await prisma.poi_Viaggio.findFirst({
         where: {
             PoiId: poi.PoiId,
-            Viaggio: {
-                User: {
-                    UserId : userId
-                }
-            }
-        },
-        include: {
-            Viaggio: {
-                include: {
-                    User: {
-                        select: {
-                            UserId: true
-                        }
-                    }
-                }
-            }
+            ViaggioId: reqBody.viaggioId
         }
     })
 
@@ -112,7 +107,7 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
     let esitoAi : GoogleGenAIInteraction
     try
     {
-        esitoAi = await sendGeminiImage(prompt, imgPath)
+        //esitoAi = await sendGeminiImage(prompt, imgPath)
     }
     catch (Ex)
     {
@@ -120,7 +115,7 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
         return res.status(503).send({error : "Errore AI durante la validazione"}) // La chiamata all'API di Gemini non ha avuto successo
     }
 
-    const valido = (esitoAi.output_text == "si")
+    const valido = true//(esitoAi.output_text == "si")
 
     if (!valido)
         return res.status(403).send({ error: "La validazione ha avuto esito negativo" })

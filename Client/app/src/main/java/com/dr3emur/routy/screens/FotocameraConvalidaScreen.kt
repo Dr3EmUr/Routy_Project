@@ -76,6 +76,8 @@ import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeMenta
 import com.dr3emur.routy.RoutyVerdeSalvia
 import com.dr3emur.routy.models.PuntoInteresse
+import com.dr3emur.routy.models.RoutyViewModel
+import com.dr3emur.routy.models.Viaggio
 import java.io.File
 
 @Composable

@@ -82,11 +82,14 @@ class MainActivity : ComponentActivity() {
                                                         filename = fileFoto.name,   // filename sent in Content-Disposition
                                                         body = fotoReqBody
                                                     )
+                                                    val viaggio = routyViewModel.esplorazioneAttiva
+                                                        ?: throw Error("Il viaggio richiesto era null")
 
                                                     val metaData = ValidazioneAiRequest(
                                                         longitudine = poiFotocamera.longitudine,
                                                         latitudine = poiFotocamera.latitudine,
-                                                        poiId = poiFotocamera.id
+                                                        poiId = poiFotocamera.id,
+                                                        viaggioId = viaggio.id,
                                                     )
                                                     val metaDataReqBody = Gson().toJson(metaData).toRequestBody()
                                                     routyViewModel.routyClient.convalidaTappaConFoto(multipartFotoReqBdy,metaDataReqBody)

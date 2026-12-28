@@ -1,5 +1,6 @@
 export type ValidazioneAiRequest = {
     longitudine: number,
     latitudine: number,
-    poiId: string
+    poiId: string,
+    viaggioId: number
 }
