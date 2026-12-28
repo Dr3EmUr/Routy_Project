@@ -82,5 +82,5 @@ secrets.properties
 generated/**/*
 
 .vscode
-uploads
+/uploads/**/*.*
 generated
