@@ -75,7 +75,7 @@ export async function numViaggiCompletati(id: number): Promise<number> {
   return await prisma.viaggio.count({
     where: {  
       UserId: id,
-      StatoViaggio: "Completato",
+      StatoViaggio: "COMPLETATO",
     },
   });
 }
@@ -85,7 +85,7 @@ export async function numViaggiNonCompletati(id: number): Promise<number> {
   return await prisma.viaggio.count({
     where: {  
       UserId: id,
-      StatoViaggio: "InCorso",
+      StatoViaggio: "IN_CORSO",
     },
   });
 }

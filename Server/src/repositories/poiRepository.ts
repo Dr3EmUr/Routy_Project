@@ -4,6 +4,7 @@ import { GoogleMapsData } from '../types/GoogleMapsData.ts';
 import { CreaItinerarioRequest } from '../types/CreaItinerarioRequest.ts';
 import { CreaItinerarioResponse } from '../types/CreaItinerarioResponse.ts';
 import { randomInt } from 'crypto';
+import { mapSatoViaggioToClientCategoriaViaggio } from '../api/viaggiController.ts';
 
 
 export interface CreaPOIData {
@@ -375,7 +376,7 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
         UserId: userId,
         Longitudine: request.longitudine,
         Latitudine: request.latitudine,
-        StatoViaggio: StatoViaggio.InCorso
+        StatoViaggio: StatoViaggio.IN_CORSO
       }
     })
 
@@ -488,7 +489,7 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
         id: viaggio.ViaggioId,
         destinazione: viaggio.Destinazione,
         paese: viaggio.Paese,
-        categoria: viaggio.StatoViaggio,
+        categoria: mapSatoViaggioToClientCategoriaViaggio(viaggio.StatoViaggio),
         tappePreviste: data.length,
         latitudine: viaggio.Latitudine,
         longitudine: viaggio.Longitudine,

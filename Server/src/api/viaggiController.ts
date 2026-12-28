@@ -29,15 +29,15 @@ function mapPoiToClient(tappa: any, index: number) {
   };
 }
 
-function mapSatoViaggioToClientCategoriaViaggio(statoViaggio : StatoViaggio)
+export function mapSatoViaggioToClientCategoriaViaggio(statoViaggio : StatoViaggio)
 {
     switch (statoViaggio)
     {
-        case "InCorso": return "IN_CORSO"
-        case "Sospeso": return "CRONOLOGIA"
-        case "Completato": return "CRONOLOGIA"
-        case "ListaDesideri": return "LISTA_DESIDERI"
-        default: return "InCorso"
+        case "IN_CORSO": return "IN_CORSO"
+        case "SOSPESO": return "CRONOLOGIA"
+        case "COMPLETATO": return "CRONOLOGIA"
+        case "LISTA_DESIDERI": return "LISTA_DESIDERI"
+        default: return "IN_CORSO"
     }
 }
 

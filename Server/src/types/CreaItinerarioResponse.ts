@@ -5,7 +5,7 @@ export type CreaItinerarioResponse = {
         id: number,
         destinazione: string,
         paese: string,
-        categoria: StatoViaggio,
+        categoria: "IN_CORSO" | "CRONOLOGIA" | "LISTA_DESIDERI",
         tappePreviste: number,
         latitudine: number,
         longitudine: number,

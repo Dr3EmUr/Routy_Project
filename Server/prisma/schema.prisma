@@ -39,10 +39,10 @@ model Viaggio {
 }
 
 enum StatoViaggio {
-  InCorso
-  Sospeso
-  Completato
-  ListaDesideri
+  IN_CORSO
+  SOSPESO
+  COMPLETATO
+  LISTA_DESIDERI
 }
 
 enum Categoria {

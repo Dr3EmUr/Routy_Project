@@ -13,6 +13,7 @@ import { getUtenteById, numTotaleViaggi } from "../repositories/utenteRepository
 import { Categoria, User } from "../generated/prisma/client.ts";
 import { calculateNumPlacesByCategory } from "../logic/calculateNumPlacesByCategory.ts";
 import { GoogleMapsData } from "../types/GoogleMapsData.ts";
+import { mapSatoViaggioToClientCategoriaViaggio } from "./viaggiController.ts";
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {
@@ -196,8 +197,6 @@ viaggiFlowRouter.post("/creaItinerario", authenticateToken, async (req, res) => 
         const response = await inizializzaViaggio(userData.UserId, reqBody, googleMapsData)
         if (!response)
             throw Error()
-
-        console.log(response.viaggio.puntiDiInteresse)
 
         return res.json(response)
     }
