@@ -96,6 +96,17 @@ data class Utente(
         )
 }
 
+data class BadgeUserData(
+    val poiMuseiConvalidati: Int,
+    val poiMonumentiConvalidati: Int,
+    val poiSvagoConvalidati: Int,
+    val poiNaturaConvalidati: Int,
+    val poiConvalidati : Int,
+    val viaggiCompletati : Int,
+    val viaggiIniziati: Int, // un singolo POI convalidato o più
+)
+
+
 enum class CategoriaViaggio {
     IN_CORSO,
     CRONOLOGIA,
