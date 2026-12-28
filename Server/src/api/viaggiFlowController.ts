@@ -14,6 +14,7 @@ import { Categoria, User } from "../generated/prisma/client.ts";
 import { calculateNumPlacesByCategory } from "../logic/calculateNumPlacesByCategory.ts";
 import { GoogleMapsData } from "../types/GoogleMapsData.ts";
 import { mapSatoViaggioToClientCategoriaViaggio } from "./viaggiController.ts";
+import calculateBadgeStats from "../logic/badgeStats.ts";
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {
@@ -31,15 +32,11 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
     const reqBody: ValidazioneAiRequest = JSON.parse(req.body.meta)
     const foto = req.file
 
-    console.log(reqBody)
-
     if (!reqBody.viaggioId)
         return res.status(400).send({ error: "viaggioId null" })
     
     if (!reqBody.poiId )
         return res.status(400).send({ error: "poiId null" })
-
-        console.log(reqBody.viaggioId)
 
     if (foto == null)
         return res.status(400).send({ error: "foto non trovata" }) // foto non trovata / nulla
@@ -135,9 +132,11 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
 
     const resPayload : ValidazioneAiResponse = {
         valido: valido,
-        xpGuadagnati : xpGuadagnati
+        xpGuadagnati: xpGuadagnati,
+        badgeUserData: await calculateBadgeStats(userId)
     }
-        
+    
+    console.log(resPayload)
     return res.json(resPayload)
 })
 
@@ -156,7 +155,6 @@ viaggiFlowRouter.post("/creaItinerario", authenticateToken, async (req, res) => 
         return res.status(404).send("L'utente con cui sei registrato non esiste")
 
     const numLuoghi = calculateNumPlacesByCategory(userData, reqBody.numeroLuoghi)
-    console.log(numLuoghi)
     const promises: Promise<Response>[] = []
     for (let i = 0; i < numLuoghi.length; i++) {
         const categoryTags = getCategoryTags(numLuoghi[i].categoria)
