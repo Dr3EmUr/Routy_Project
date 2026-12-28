@@ -6,6 +6,7 @@ import com.dr3emur.routy.httpclient.ApiInterface
 import com.dr3emur.routy.httpclient.ApiModels.LoginRequest
 import com.dr3emur.routy.httpclient.ApiModels.RegisterRequest
 import com.dr3emur.routy.httpclient.TokenManager
+import com.dr3emur.routy.models.BadgeUserData
 import com.dr3emur.routy.models.Utente
 import retrofit2.HttpException
 
@@ -133,8 +134,29 @@ class AuthLayer(context: Context, routyClient: ApiInterface, tokenManager: Token
         )
     }
 
-    fun getBadgeCorrenti()
+    fun getCurrentBadgeUserData() : BadgeUserData
     {
+        return BadgeUserData(
+            poiMuseiConvalidati = prefs.getInt("poiMuseiConvalidati",0),
+            poiMonumentiConvalidati = prefs.getInt("poiMonumentiConvalidati",0),
+            poiSvagoConvalidati = prefs.getInt("poiSvagoConvalidati",0),
+            poiNaturaConvalidati = prefs.getInt("poiNaturaConvalidati",0),
+            poiConvalidati = prefs.getInt("poiConvalidati",0),
+            viaggiCompletati = prefs.getInt("viaggiCompletati",0),
+            viaggiIniziati = prefs.getInt("viaggiIniziati",0)
+        )
+    }
 
+    fun setCurrentBadgeUserData(data : BadgeUserData)
+    {
+        prefs.edit()
+            .putInt("poiMuseiConvalidati",data.poiMuseiConvalidati)
+            .putInt("poiMonumentiConvalidati",data.poiMonumentiConvalidati)
+            .putInt("poiSvagoConvalidati",data.poiSvagoConvalidati)
+            .putInt("poiNaturaConvalidati",data.poiNaturaConvalidati)
+            .putInt("poiConvalidati",data.poiConvalidati)
+            .putInt("viaggiCompletati",data.viaggiCompletati)
+            .putInt("viaggiIniziati",data.viaggiIniziati)
+            .apply()
     }
 }

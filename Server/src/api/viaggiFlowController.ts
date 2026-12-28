@@ -104,7 +104,7 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
     let esitoAi : GoogleGenAIInteraction
     try
     {
-        //esitoAi = await sendGeminiImage(prompt, imgPath)
+        esitoAi = await sendGeminiImage(prompt, imgPath)
     }
     catch (Ex)
     {
@@ -112,7 +112,7 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
         return res.status(503).send({error : "Errore AI durante la validazione"}) // La chiamata all'API di Gemini non ha avuto successo
     }
 
-    const valido = true//(esitoAi.output_text == "si")
+    const valido = (esitoAi.output_text == "si")
 
     if (!valido)
         return res.status(403).send({ error: "La validazione ha avuto esito negativo" })

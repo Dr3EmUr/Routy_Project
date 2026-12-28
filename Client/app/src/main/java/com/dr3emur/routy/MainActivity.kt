@@ -73,8 +73,6 @@ class MainActivity : ComponentActivity() {
                                                     messaggio = "Analisi foto in corso...",
                                                     sottotitolo = "Convalida di \"${poiFotocamera.nome}\" per assegnare i punti EXP."
                                                 ) {
-                                                    // TODO: SERVER - Sostituire delay(1800L) con la chiamata Retrofit multipart inviando `fileFoto` e `poiFotocamera.id`.
-                                                    // Verificare che il server risponda `convalidato == true` prima di chiamare `segnaPoiComeConvalidato` (altrimenti mostrare errore).
                                                     val fotoReqBody = fileFoto.asRequestBody(
                                                         "application/octet-stream".toMediaTypeOrNull())
                                                     val multipartFotoReqBdy = MultipartBody.Part.createFormData(
@@ -92,7 +90,8 @@ class MainActivity : ComponentActivity() {
                                                         viaggioId = viaggio.id,
                                                     )
                                                     val metaDataReqBody = Gson().toJson(metaData).toRequestBody()
-                                                    routyViewModel.routyClient.convalidaTappaConFoto(multipartFotoReqBdy,metaDataReqBody)
+                                                    val resBody = routyViewModel.routyClient.convalidaTappaConFoto(multipartFotoReqBdy,metaDataReqBody)
+                                                    routyViewModel.authLayer.setCurrentBadgeUserData(resBody.badgeUserData)
                                                 }
                                                 routyViewModel.segnaPoiComeConvalidato(poiFotocamera.id)
                                             }catch (e: HttpException) {
