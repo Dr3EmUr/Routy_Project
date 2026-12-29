@@ -9,6 +9,7 @@ import com.dr3emur.routy.httpclient.TokenManager
 import com.dr3emur.routy.models.BadgeUserData
 import com.dr3emur.routy.models.Utente
 import retrofit2.HttpException
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class AuthLayer(context: Context, routyClient: ApiInterface, tokenManager: TokenManager) {
     val tokenManager = tokenManager
