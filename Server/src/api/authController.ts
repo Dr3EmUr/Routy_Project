@@ -8,6 +8,7 @@ import { RegisterResponse } from "../types/registerResponse.ts"
 import { getUtenteClientFromUtente } from "../types/utenteClient.ts"
 import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
+import calculateBadgeStats from "../logic/badgeStats.ts"
 export const authRouter = Router()
 
 authRouter.post("/login", async (req, res) =>
@@ -42,11 +43,13 @@ authRouter.post("/login", async (req, res) =>
         userId: user.UserId,
         email: user.Email
     }
-    const token = jwt.sign(tokenPayload,jwtSecret)
+    const token = jwt.sign(tokenPayload, jwtSecret)
+    const badgeUserData = await calculateBadgeStats(user.UserId)
 
     const responsePayload : LoginResponse = {
         token : token,
-        utente : utenteClient
+        utente: utenteClient,
+        badgeUserData : badgeUserData
     }
     return res.json(responsePayload)
 })

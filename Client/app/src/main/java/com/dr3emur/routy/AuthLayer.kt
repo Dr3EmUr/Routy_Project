@@ -19,6 +19,7 @@ class AuthLayer(context: Context, routyClient: ApiInterface, tokenManager: Token
         val risposta = routyClient.loginCall(loginRequest)
         tokenManager.saveToken(risposta.token)
         salvaSessione(risposta.utente)
+        setCurrentBadgeUserData(risposta.badgeUserData)
     }
     suspend fun registraUtente(nuovoUtente: Utente): Unit {
         if (nuovoUtente.password == null)
@@ -46,6 +47,17 @@ class AuthLayer(context: Context, routyClient: ApiInterface, tokenManager: Token
         val response = routyClient.registerCall(registerRequestPayload)
         salvaSessione(response.utente)
         tokenManager.saveToken(response.token)
+        // anzichè richiedere nuove info al server setto tutto a zero dato che è il risultato equivalente in ogni caso
+        // (Non succede, ma nel caso il sistema dei badge dovesse crescere questo è da cambiare / rivedere)
+        setCurrentBadgeUserData(BadgeUserData(
+            poiMuseiConvalidati = 0,
+            poiMonumentiConvalidati = 0,
+            poiSvagoConvalidati = 0,
+            poiNaturaConvalidati = 0,
+            poiConvalidati = 0,
+            viaggiCompletati = 0,
+            viaggiIniziati = 0
+        ))
     }
 
     suspend fun logout() {
