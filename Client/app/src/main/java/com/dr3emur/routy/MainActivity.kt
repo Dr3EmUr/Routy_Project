@@ -41,6 +41,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import kotlin.jvm.java
 import kotlin.reflect.typeOf
+import com.dr3emur.routy.models.ErroreApp
+import com.dr3emur.routy.models.TipoErroreRouty
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,15 +72,16 @@ class MainActivity : ComponentActivity() {
                                         routyViewModel.chiudiFotocameraPoi()
                                         routyViewModel.viewModelScope.launch {
                                             try {
-                                                routyViewModel.eseguiConCaricamento(
+                                                val resBody = routyViewModel.eseguiConCaricamento(
                                                     messaggio = "Analisi foto in corso...",
                                                     sottotitolo = "Convalida di \"${poiFotocamera.nome}\" per assegnare i punti EXP."
                                                 ) {
                                                     val fotoReqBody = fileFoto.asRequestBody(
-                                                        "application/octet-stream".toMediaTypeOrNull())
+                                                        "application/octet-stream".toMediaTypeOrNull()
+                                                    )
                                                     val multipartFotoReqBdy = MultipartBody.Part.createFormData(
                                                         name = "foto",
-                                                        filename = fileFoto.name,   // filename sent in Content-Disposition
+                                                        filename = fileFoto.name,
                                                         body = fotoReqBody
                                                     )
                                                     val viaggio = routyViewModel.esplorazioneAttiva
@@ -90,10 +94,21 @@ class MainActivity : ComponentActivity() {
                                                         viaggioId = viaggio.id,
                                                     )
                                                     val metaDataReqBody = Gson().toJson(metaData).toRequestBody()
-                                                    val resBody = routyViewModel.routyClient.convalidaTappaConFoto(multipartFotoReqBdy,metaDataReqBody)
-                                                    routyViewModel.authLayer.setCurrentBadgeUserData(resBody.badgeUserData)
+                                                    routyViewModel.routyClient.convalidaTappaConFoto(multipartFotoReqBdy, metaDataReqBody)
                                                 }
-                                                routyViewModel.segnaPoiComeConvalidato(poiFotocamera.id)
+
+                                                if (resBody.valido) {
+                                                    routyViewModel.aggiornaBadgeUserData(resBody.badgeUserData)
+                                                    routyViewModel.segnaPoiComeConvalidato(poiFotocamera.id)
+                                                } else {
+                                                    routyViewModel.mostraErrore(
+                                                        ErroreApp(
+                                                            tipo = TipoErroreRouty.ERRORE_GENERICO,
+                                                            titolo = "Foto non valida",
+                                                            messaggio = "La foto scattata non corrisponde alla tappa richiesta. Riprova."
+                                                        )
+                                                    )
+                                                }
                                             }catch (e: HttpException) {
                                                 val rawError = e.response()?.errorBody()?.string()
                                                 val errorMessage = try {

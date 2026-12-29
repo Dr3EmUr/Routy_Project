@@ -91,6 +91,12 @@ import kotlin.collections.chunked
 import kotlin.collections.forEach
 import kotlin.math.roundToInt
 import com.dr3emur.routy.screens.auth.formattaDataDbPerUtente
+import androidx.compose.material.icons.filled.Castle
+import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.FlightTakeoff
+import androidx.compose.material.icons.filled.Forest
+import androidx.compose.material.icons.filled.Museum
+import androidx.compose.material.icons.filled.Verified
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -103,7 +109,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
     val statoLivello = remember(utente.expTotali) {
         RoutyProgressioneExp.calcolaStatoLivello(utente.expTotali)
     }
-    val viaggiCompletatiCount = viewModel.listaViaggi.count { it.categoria == CategoriaViaggio.CRONOLOGIA }
+    val badgeUserData = viewModel.badgeUserData
 
     // Stato per popup descrizione badge (tenendo premuto)
     var badgeIspezionato by remember { mutableStateOf<Pair<BadgeDefinizione, Boolean>?>(null) }
@@ -391,7 +397,11 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                 ) {
                     val listaBadge = CatalogoBadgeRouty.tuttiIBadge
                     val sbloccatiCount = listaBadge.count {
-                        CatalogoBadgeRouty.isBadgeSbloccato(it, statoLivello.livello, viaggiCompletatiCount)
+                        CatalogoBadgeRouty.isBadgeSbloccato(
+                            badge = it,
+                            livelloUtente = statoLivello.livello,
+                            badgeUserData = badgeUserData
+                        )
                     }
 
                     Row(
@@ -431,12 +441,17 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                                 val sbloccato = CatalogoBadgeRouty.isBadgeSbloccato(
                                     badge = badge,
                                     livelloUtente = statoLivello.livello,
-                                    viaggiCompletati = viaggiCompletatiCount
+                                    badgeUserData = badgeUserData
+                                )
+                                val progresso = CatalogoBadgeRouty.progressoBadge(
+                                    badge = badge,
+                                    badgeUserData = badgeUserData
                                 )
 
                                 BadgeTileItem(
                                     badge = badge,
                                     sbloccato = sbloccato,
+                                    progresso = progresso,
                                     modifier = Modifier.weight(1f),
                                     onShortClick = {
                                         Toast.makeText(
@@ -528,6 +543,7 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
     // POPUP DESCRIZIONE BADGE (AL RILASCIO / PRESSIONE PROLUNGATA)
     badgeIspezionato?.let { (badge, sbloccato) ->
         val (iconaBadge, coloreAccent) = ottieniStileVisivoBadge(badge.id)
+        val progresso = CatalogoBadgeRouty.progressoBadge(badge, badgeUserData)
 
         AlertDialog(
             onDismissRequest = { badgeIspezionato = null },
@@ -580,12 +596,41 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
                 }
             },
             text = {
-                Text(
-                    text = badge.descrizioneSblocco,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = badge.descrizioneSblocco,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    if (progresso != null) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            LinearProgressIndicator(
+                                progress = { (progresso.first.toFloat() / progresso.second).coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(50)),
+                                color = if (sbloccato) coloreAccent else RoutyVerdeSalvia,
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                            Text(
+                                text = "Progresso: ${progresso.first} / ${progresso.second}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { badgeIspezionato = null }) {
@@ -725,12 +770,25 @@ fun ProfiloScreen(viewModel: RoutyViewModel) {
 
 private fun ottieniStileVisivoBadge(badgeId: String): Pair<ImageVector, Color> {
     return when (badgeId) {
-        "rank_turista" -> Icons.Default.Place to Color(0xFF6B9E5B)         // Verde Salvia
-        "rank_viandante" -> Icons.AutoMirrored.Filled.DirectionsWalk to Color(0xFF2E7D5B) // Verde Bosco
-        "rank_esploratore" -> Icons.Default.Explore to Color(0xFF1F6E75)    // Verde Petrolio brillante
-        "rank_navigatore" -> Icons.Default.Navigation to Color(0xFF2374AB)  // Blu Oceano
-        "rank_pioniere" -> Icons.Default.Terrain to Color(0xFFD97724)       // Ambra / Rame
-        "rank_maestro_rotta" -> Icons.Default.EmojiEvents to Color(0xFFD4A017) // Oro
+        "rank_turista" -> Icons.Default.Place to Color(0xFF6B9E5B)
+        "rank_viandante" -> Icons.AutoMirrored.Filled.DirectionsWalk to Color(0xFF2E7D5B)
+        "rank_esploratore" -> Icons.Default.Explore to Color(0xFF1F6E75)
+        "rank_navigatore" -> Icons.Default.Navigation to Color(0xFF2374AB)
+        "rank_pioniere" -> Icons.Default.Terrain to Color(0xFFD97724)
+        "rank_maestro_rotta" -> Icons.Default.EmojiEvents to Color(0xFFD4A017)
+
+        "musei_3" -> Icons.Default.Museum to Color(0xFF5C6BC0)
+        "musei_10" -> Icons.Default.Palette to Color(0xFF3949AB)
+        "monumenti_3" -> Icons.Default.AccountBalance to Color(0xFFC47A3A)
+        "monumenti_10" -> Icons.Default.Castle to Color(0xFF8D5524)
+        "natura_3" -> Icons.Default.Park to Color(0xFF43A047)
+        "natura_10" -> Icons.Default.Forest to Color(0xFF1B5E20)
+        "svago_3" -> Icons.Default.Attractions to Color(0xFFE86A58)
+        "svago_10" -> Icons.Default.Celebration to Color(0xFFC2185B)
+        "poi_50" -> Icons.Default.Verified to Color(0xFF00897B)
+        "viaggi_completati_5" -> Icons.Default.EmojiEvents to Color(0xFFB8860B)
+        "viaggi_iniziati_10" -> Icons.Default.FlightTakeoff to Color(0xFF0288D1)
+
         else -> Icons.Default.WorkspacePremium to RoutyVerdeSalvia
     }
 }
@@ -742,7 +800,8 @@ private fun BadgeTileItem(
     sbloccato: Boolean,
     modifier: Modifier = Modifier,
     onShortClick: () -> Unit,
-    onLongPress: () -> Unit
+    onLongPress: () -> Unit,
+    progresso: Pair<Int, Int>? = null
 ) {
     val isDark = MaterialTheme.colorScheme.background == RoutySfondoScuro
     val (iconaBadge, coloreVivo) = ottieniStileVisivoBadge(badge.id)
@@ -831,6 +890,29 @@ private fun BadgeTileItem(
                     fontWeight = FontWeight.Bold,
                     color = if (sbloccato) coloreVivo else coloreGrigioIcona
                 )
+            }
+            if (!sbloccato && progresso != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    LinearProgressIndicator(
+                        progress = { (progresso.first.toFloat() / progresso.second).coerceIn(0f, 1f) },
+                        modifier = Modifier
+                            .fillMaxWidth(0.85f)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = coloreVivo.copy(alpha = 0.7f),
+                        trackColor = coloreGrigioBordo.copy(alpha = 0.45f)
+                    )
+                    Text(
+                        text = "${progresso.first} / ${progresso.second}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 10.sp,
+                        color = coloreGrigioIcona
+                    )
+                }
             }
         }
     }

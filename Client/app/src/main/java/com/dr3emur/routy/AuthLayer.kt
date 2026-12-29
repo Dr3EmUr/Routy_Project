@@ -67,6 +67,15 @@ class AuthLayer(context: Context, routyClient: ApiInterface, tokenManager: Token
             .remove("expTotali")
             .remove("haCompletatoPrimoQuestionario")
             .remove("haRifattoQuestionario")
+            .remove("haCompletatoPrimoQuestionario")
+            .remove("haRifattoQuestionario")
+            .remove("poiMuseiConvalidati")
+            .remove("poiMonumentiConvalidati")
+            .remove("poiSvagoConvalidati")
+            .remove("poiNaturaConvalidati")
+            .remove("poiConvalidati")
+            .remove("viaggiCompletati")
+            .remove("viaggiIniziati")
             .apply()
     }
 

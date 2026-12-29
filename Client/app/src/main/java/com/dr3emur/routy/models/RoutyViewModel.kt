@@ -28,11 +28,18 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
 
     var utenteCorrente by mutableStateOf<Utente?>(null)
+    var badgeUserData by mutableStateOf(authLayer.getCurrentBadgeUserData())
+        private set
+
+    fun aggiornaBadgeUserData(nuoviDati: BadgeUserData) {
+        authLayer.setCurrentBadgeUserData(nuoviDati)
+        badgeUserData = nuoviDati
+    }
 
     var temaSelezionato by mutableStateOf(TemaApp.SISTEMA)
         private set
 
-    var raggioRandomoutyKm by mutableFloatStateOf(25f)
+    var raggioRandomoutyKm by mutableFloatStateOf(50f)
         private set
 
     var unitaMisura by mutableStateOf(UnitaMisura.CHILOMETRI)
@@ -68,6 +75,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     fun sincronizzaUtenteCorrente() {
         utenteCorrente = authLayer.getUtenteCorrente()
+        badgeUserData = authLayer.getCurrentBadgeUserData()
     }
 
     fun sincronizzaViaggi() {
@@ -89,6 +97,15 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun eseguiLogout() {
         authLayer.logout()
         utenteCorrente = null
+        badgeUserData = BadgeUserData(
+            poiMuseiConvalidati = 0,
+            poiMonumentiConvalidati = 0,
+            poiSvagoConvalidati = 0,
+            poiNaturaConvalidati = 0,
+            poiConvalidati = 0,
+            viaggiCompletati = 0,
+            viaggiIniziati = 0
+        )
     }
 
     val listaViaggi = mutableStateListOf(
@@ -198,8 +215,8 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         val nomeTema = prefs.getString("tema_app", TemaApp.SISTEMA.name)
         temaSelezionato = runCatching { TemaApp.valueOf(nomeTema!!) }.getOrDefault(TemaApp.SISTEMA)
 
-        val raggioSalvato = prefs.getFloat("raggio_randomouty_km", 25f)
-        raggioRandomoutyKm = if (stepDistanzaRandomouty.contains(raggioSalvato)) raggioSalvato else 25f
+        val raggioSalvato = prefs.getFloat("raggio_randomouty_km", 50f)
+        raggioRandomoutyKm = if (stepDistanzaRandomouty.contains(raggioSalvato)) raggioSalvato else 50f
 
         val raggioRoutySalvato = prefs.getFloat("raggio_routy_km", 5f)
         raggioRoutyKm = if (stepDistanzaRouty.contains(raggioRoutySalvato)) raggioRoutySalvato else 5f
