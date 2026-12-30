@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authenticateToken } from "../auth.ts";
 import { prisma } from "../db.ts";
 import { Categoria, StatoViaggio, Viaggio } from "../generated/prisma/client.ts";
+import { BatchPayload } from "../generated/prisma/internal/prismaNamespace.ts";
 
 export const viaggiRouter = Router()
 
@@ -175,10 +176,34 @@ viaggiRouter.delete("/eliminaViaggio/:viaggioId", authenticateToken, async (req,
     return;
   }
 
+  const viaggioConPoiConvalidati = await prisma.viaggio.findFirst({
+    where: {
+      ViaggioId: viaggioId,
+      PoiViaggi: {
+        some: {
+          Validato : true
+      }}
+    },
+    include: { PoiViaggi: true }
+  })
+
   try {
-    const risultato = await prisma.viaggio.deleteMany({
-      where: { ViaggioId: viaggioId, UserId: userId },
-    });
+
+    let risultato : BatchPayload
+    if (viaggioConPoiConvalidati)
+    {
+        risultato = await prisma.viaggio.updateMany({
+        where: { ViaggioId: viaggioId, UserId: userId },
+        data : {StatoViaggio: StatoViaggio.SOSPESO}
+      });
+    }
+    else
+    {
+      risultato = await prisma.viaggio.deleteMany({
+        where : {ViaggioId: viaggioId, UserId: userId}
+      })
+    }
+    
 
     if (risultato.count === 0) {
       res.status(404).json({ error: "Viaggio non trovato per questo utente" });
@@ -192,4 +217,5 @@ viaggiRouter.delete("/eliminaViaggio/:viaggioId", authenticateToken, async (req,
       .status(500)
       .json({ error: "Errore interno nell'eliminazione del viaggio" });
   }
+  
 });

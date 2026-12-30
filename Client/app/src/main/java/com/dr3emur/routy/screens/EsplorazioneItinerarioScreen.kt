@@ -73,6 +73,7 @@ import com.dr3emur.routy.RoutyVerdeSalvia
 import com.dr3emur.routy.RoutyWavyBackground
 import com.dr3emur.routy.models.CategoriaViaggio
 import com.dr3emur.routy.models.PuntoInteresse
+import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.Viaggio
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
@@ -94,7 +95,7 @@ fun EsplorazioneItinerarioScreen(
     onChiudiSchermata: () -> Unit,
     onAnnullaEsplorazione: () -> Unit,
     onApriFotocameraPoi: (PuntoInteresse) -> Unit,
-    onBypassConvalidaPoi: (PuntoInteresse) -> Unit = {}
+    onBypassConvalidaPoi: (PuntoInteresse) -> Unit = {},
 ) {
     val punti = viaggio.puntiDiInteresse
     val isCronologia = viaggio.categoria == CategoriaViaggio.CRONOLOGIA
@@ -232,7 +233,9 @@ fun EsplorazioneItinerarioScreen(
                             }
                         } else {
                             OutlinedButton(
-                                onClick = { mostraConfermaAnnulla = true },
+                                onClick = {
+                                    mostraConfermaAnnulla = true
+                                },
                                 shape = RoundedCornerShape(50),
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.75f)),
                                 colors = ButtonDefaults.outlinedButtonColors(

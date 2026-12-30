@@ -140,7 +140,9 @@ class MainActivity : ComponentActivity() {
                                         routyViewModel.chiudiSchermataEsplorazione()
                                     },
                                     onAnnullaEsplorazione = {
-                                        routyViewModel.annullaEsplorazioneCorrente()
+                                        routyViewModel.viewModelScope.launch {
+                                            routyViewModel.annullaEsplorazioneCorrente()
+                                        }
                                     },
                                     onApriFotocameraPoi = { poi ->
                                         routyViewModel.apriFotocameraPerPoi(poi)

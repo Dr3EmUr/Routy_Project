@@ -388,8 +388,18 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun annullaEsplorazioneCorrente() {
+    suspend fun annullaEsplorazioneCorrente() {
         val corrente = esplorazioneAttiva ?: return
+
+        try {
+            routyClient.eliminaViaggio(corrente.id)
+        } catch (ex : Exception)
+        {
+            // TODO: Mostrare errore all'utente
+            Log.w("EliminaViaggioAttempt","C'è stato un errore nell'eliminare il viaggio")
+            Log.w("EliminaViaggioAttempt",ex.message.toString())
+            return
+        }
 
         // Se è già in Cronologia, chiude soltanto la schermata di riepilogo
         if (corrente.categoria == CategoriaViaggio.CRONOLOGIA) {
