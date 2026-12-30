@@ -174,6 +174,24 @@ export async function convalidaTappaEAggiornaXP(
     if (!utenteAggiornato)
       throw Error("Non siamo riusciti ad aggiornare l'xp dell'utente")
 
+    // aggiungiamo un controllo sul viaggio: se il viaggio ha tutte le tappe convalidate viene spostato automaticamente in cronologia
+    const poiNonValidati = await tx.poi_Viaggio.findMany({
+      where: {
+        ViaggioId: viaggioId,
+        Validato: false
+      }
+    })
+
+    console.log("Poi non validati: " + poiNonValidati.length)
+
+    if (poiNonValidati.length == 0)
+    {
+      console.log("Viaggio cronologizzato")
+      await tx.viaggio.update({
+        where: { ViaggioId : viaggioId },
+        data: {StatoViaggio: "COMPLETATO"}
+      })
+    }
     return {
       poiValidato: tappa.PuntoDiInteresse.Nome,
       xpGuadagnati: puntiGuadagnati,

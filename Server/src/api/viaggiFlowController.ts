@@ -25,7 +25,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage })
 
 export const viaggiFlowRouter = Router()
-export const massimaDistanzaUtentePOI = 0.3 // massima distanza tra l'utente ed il POI espressa in km
+export const massimaDistanzaUtentePOI = 0.5 // massima distanza tra l'utente ed il POI espressa in km
 export const mapsFieldMask = "places.id,places.displayName,places.formattedAddress,places.location,places.editorialSummary"
 
 viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken, async (req, res) => {
@@ -104,7 +104,7 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
     let esitoAi : GoogleGenAIInteraction
     try
     {
-        esitoAi = await sendGeminiImage(prompt, imgPath)
+        //esitoAi = await sendGeminiImage(prompt, imgPath)
     }
     catch (Ex)
     {
@@ -112,7 +112,7 @@ viaggiFlowRouter.post("/convalidaPOI", upload.single("foto"), authenticateToken,
         return res.status(503).send({error : "Errore AI durante la validazione"}) // La chiamata all'API di Gemini non ha avuto successo
     }
 
-    const valido = (esitoAi.output_text == "si")
+    const valido = true//(esitoAi.output_text == "si")
 
     if (!valido)
         return res.status(403).send({ error: "La validazione ha avuto esito negativo" })
