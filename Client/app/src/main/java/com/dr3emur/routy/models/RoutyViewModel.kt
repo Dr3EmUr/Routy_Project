@@ -14,6 +14,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dr3emur.routy.AuthLayer
 import com.dr3emur.routy.MotoreProfilazioneRouty
+import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioRequest
+import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioResponse
 import com.dr3emur.routy.httpclient.RetrofitClient
 import com.dr3emur.routy.httpclient.TokenManager
 import kotlinx.coroutines.launch
@@ -125,7 +127,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleListaDesideri(
+    suspend fun toggleListaDesideri(
         destinazione: String,
         paese: String,
         tappe: Int,
@@ -142,26 +144,57 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         return if (esistenteIndex != -1) {
-            listaViaggi.removeAt(esistenteIndex)
-            false
+            val viaggio = listaViaggi.get(esistenteIndex)
+            try {
+                routyClient.eliminaViaggio(viaggio.id)
+                listaViaggi.removeAt(esistenteIndex)
+                return false
+            } catch (ex : Exception)
+            {
+                Log.w("ToggleListaDesideri", "C'è stato un problema nel rimuovere un viaggio dalla lista desideri")
+                Log.w("ToggleListaDesideri",ex.message.toString())
+                return true
+            }
         } else {
-            val nuovoId = (listaViaggi.maxOfOrNull { it.id } ?: 0) + 1
-            listaViaggi.add(
-                0,
-                Viaggio(
-                    id = nuovoId,
-                    destinazione = destNormalizzata,
-                    paese = paese.ifBlank { "Da esplorare" },
-                    periodo = "Da pianificare",
-                    categoria = CategoriaViaggio.LISTA_DESIDERI,
-                    tappePreviste = tappe,
-                    placeId = placeId,
-                    latitudine = latitudine,
-                    longitudine = longitudine,
-                    raggioMetri = raggioMetri,
+            try {
+                if (latitudine == null || longitudine == null)
+                {
+                    throw Exception("la posizione era nulla")
+                }
+                val nuovoViaggioId = routyClient.creaViaggioListaDesideri(
+                    CreaItinerarioRequest(
+                        destinazione = destinazione,
+                        paese = paese,
+                        longitudine = longitudine,
+                        latitudine = latitudine,
+                        raggioRicerca = raggioRoutyKm.toDouble(),
+                        numeroLuoghi = numeroPuntiInteresse
+                    )
                 )
-            )
-            true
+                listaViaggi.add(
+                    0,
+                    Viaggio(
+                        id = nuovoViaggioId,
+                        destinazione = destNormalizzata,
+                        paese = paese.ifBlank { "Da esplorare" },
+                        periodo = "Da pianificare",
+                        categoria = CategoriaViaggio.LISTA_DESIDERI,
+                        tappePreviste = tappe,
+                        placeId = placeId,
+                        latitudine = latitudine,
+                        longitudine = longitudine,
+                        raggioMetri = raggioMetri,
+                    )
+                )
+
+            } catch (ex : Exception)
+            {
+                Log.w("ToggleListaDesideri", "C'è stato un problema nell'aggiungere un viaggio dalla lista desideri")
+                Log.w("ToggleListaDesideri",ex.message.toString())
+                return true
+            }
+
+            return true
         }
     }
 

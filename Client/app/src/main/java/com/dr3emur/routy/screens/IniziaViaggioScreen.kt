@@ -77,6 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewModelScope
 import com.dr3emur.routy.RoutyPetrolio
 import com.dr3emur.routy.RoutyVerdeBosco
 import com.dr3emur.routy.RoutyWavyBackground
@@ -864,15 +865,17 @@ fun IniziaViaggioScreen(
                                 // Stella vuota / piena per salvare o rimuovere dalla Lista Desideri
                                 Surface(
                                     onClick = {
-                                        viewModel.toggleListaDesideri(
-                                            destinazione = meta.comuneRiferimento,
-                                            paese = meta.paeseRiferimento,
-                                            tappe = viewModel.numeroPuntiInteresse,
-                                            placeId = meta.placeId,
-                                            latitudine = meta.coordinate.latitude,
-                                            longitudine = meta.coordinate.longitude,
-                                            raggioMetri = meta.raggioMetri
-                                        )
+                                        viewModel.viewModelScope.launch {
+                                            viewModel.toggleListaDesideri(
+                                                destinazione = meta.comuneRiferimento,
+                                                paese = meta.paeseRiferimento,
+                                                tappe = viewModel.numeroPuntiInteresse,
+                                                placeId = meta.placeId,
+                                                latitudine = meta.coordinate.latitude,
+                                                longitudine = meta.coordinate.longitude,
+                                                raggioMetri = meta.raggioMetri
+                                            )
+                                        }
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     color = if (isNeiDesideri) {

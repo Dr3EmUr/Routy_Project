@@ -198,10 +198,6 @@ viaggiFlowRouter.post("/creaItinerario", authenticateToken, async (req, res) => 
         console.warn(Ex)
         return res.status(500).send("C'è stato un problema nel salvare il viaggio!")
     }
-    
-    
-    
-
 })
 
 function getCategoryTags(category : Categoria)

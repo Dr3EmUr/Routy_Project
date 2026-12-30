@@ -48,7 +48,9 @@ interface ApiInterface {
 
     @POST("/viaggi/creaItinerario")
     suspend fun creaItinerario(@Body creaItinerarioRequest: CreaItinerarioRequest) : CreaItinerarioResponse
-
     @DELETE("/viaggi/eliminaViaggio/{viaggioId}")
     suspend fun eliminaViaggio(@Path("viaggioId") viaggioId : Int) : Unit
+
+    @POST("/viaggi/creaViaggioListaDesideri")
+    suspend fun creaViaggioListaDesideri(@Body creaItinerarioRequest: CreaItinerarioRequest) : Int
 }

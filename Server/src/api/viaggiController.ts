@@ -3,6 +3,7 @@ import { authenticateToken } from "../auth.ts";
 import { prisma } from "../db.ts";
 import { Categoria, StatoViaggio, Viaggio } from "../generated/prisma/client.ts";
 import { BatchPayload } from "../generated/prisma/internal/prismaNamespace.ts";
+import { CreaItinerarioRequest } from "../types/CreaItinerarioRequest.ts";
 
 export const viaggiRouter = Router()
 
@@ -219,3 +220,34 @@ viaggiRouter.delete("/eliminaViaggio/:viaggioId", authenticateToken, async (req,
   }
   
 });
+
+viaggiRouter.post("/creaViaggioListaDesideri", authenticateToken ,async (req, res) => {
+  const reqBody: CreaItinerarioRequest = req.body
+  const reqUser = req.user
+    if (!reqUser)
+    return res.status(401).send("Non sei autenticato correttamente")
+
+  if (
+    reqBody.destinazione == null ||
+    reqBody.latitudine == null ||
+    reqBody.longitudine == null ||
+    reqBody.paese == null
+  )
+    return res.status(400).send("I dati inseriti non erano validi")
+  
+  const result = await prisma.viaggio.create({
+    data: {
+      Destinazione: reqBody.destinazione,
+      Paese: reqBody.paese,
+      Longitudine: reqBody.longitudine,
+      Latitudine: reqBody.latitudine,
+      UserId : reqUser.userId,
+      StatoViaggio : StatoViaggio.LISTA_DESIDERI
+    }
+  })
+
+  if (result == null)
+    return res.status(500).send("C'è stato un errore nel salvare il viaggio")
+
+  return res.send(result.ViaggioId)
+})
