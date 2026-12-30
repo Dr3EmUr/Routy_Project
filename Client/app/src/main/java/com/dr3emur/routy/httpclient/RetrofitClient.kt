@@ -4,6 +4,10 @@ import android.content.Context
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
+import kotlin.time.toJavaDuration
 
 object RetrofitClient
 {
@@ -14,6 +18,7 @@ object RetrofitClient
 
         val okHttpClient = OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(tokenManager))
+            .callTimeout(15.toDuration(DurationUnit.SECONDS).toJavaDuration())
             .build()
 
         return Retrofit.Builder()
