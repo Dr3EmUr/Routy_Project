@@ -7,4 +7,5 @@ data class CreaItinerarioRequest(
     val latitudine : Double,
     val raggioRicerca : Double,
     val numeroLuoghi : Int
-)
+) {
+}

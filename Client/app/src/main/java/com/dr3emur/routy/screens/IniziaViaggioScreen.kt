@@ -383,7 +383,8 @@ fun IniziaViaggioScreen(
             avviaEsplorazioneVersoServer(
                 viewModel = viewModel,
                 scope = scope,
-                destinazione = nomeLocalita,
+                destinazione = ottieniNomeLocalitaDaIndirizzo(nomeLocalita),
+                paese = nomeLocalita?.countryName,
                 numeroTappe = tappeScelte,
                 latitudine = location.latitude,
                 longitudine = location.longitude,
@@ -490,6 +491,7 @@ fun IniziaViaggioScreen(
                     avviaEsplorazioneVersoServer(
                         viewModel = viewModel,
                         scope = scope,
+                        paese = meta.paeseRiferimento,
                         destinazione = meta.comuneRiferimento,
                         numeroTappe = tappeScelte,
                         latitudine = meta.coordinate.latitude,
@@ -840,6 +842,7 @@ fun IniziaViaggioScreen(
                                             viewModel = viewModel,
                                             scope = scope,
                                             destinazione = meta.comuneRiferimento,
+                                            paese = meta.paeseRiferimento,
                                             numeroTappe = viewModel.numeroPuntiInteresse,
                                             latitudine = meta.coordinate.latitude,
                                             longitudine = meta.coordinate.longitude,
@@ -1484,6 +1487,7 @@ fun avviaEsplorazioneVersoServer(
     viewModel: RoutyViewModel,
     scope: kotlinx.coroutines.CoroutineScope,
     destinazione: String,
+    paese: String? = "Italia",
     numeroTappe: Int,
     latitudine: Double?,
     longitudine: Double?,
@@ -1503,10 +1507,14 @@ fun avviaEsplorazioneVersoServer(
                 messaggio = "Creazione itinerario per $destinazione...",
                 sottotitolo = "Stiamo selezionando $numeroTappe tappe adatte al tuo profilo."
             ) {
+                var paeseDaMandare = "Italia"
+                if (paese != null)
+                    paeseDaMandare = paese
+
                 viewModel.routyClient.creaItinerario(
                     creaItinerarioRequest = CreaItinerarioRequest(
                         destinazione = destinazione,
-                        paese = "Italia", // TODO: Da sistemare il fatto del paese
+                        paese = paeseDaMandare,
                         longitudine = latitudine, // da qualche parte vengono invertite smh
                         latitudine = longitudine,
                         raggioRicerca = raggioDaUsare,
@@ -1671,9 +1679,9 @@ private suspend fun ottieniNomeLocalitaDaCoordinate(
     context: Context,
     latitudine: Double,
     longitudine: Double
-): String {
+): Address? {
     return withContext(Dispatchers.IO) {
-        if (!Geocoder.isPresent()) return@withContext "La tua posizione"
+        if (!Geocoder.isPresent()) return@withContext null
         val geocoder = Geocoder(context, Locale.ITALY)
         try {
             val indirizzo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -1689,14 +1697,24 @@ private suspend fun ottieniNomeLocalitaDaCoordinate(
                 geocoder.getFromLocation(latitudine, longitudine, 1)?.firstOrNull()
             }
 
-            indirizzo?.locality
+            return@withContext indirizzo;
+
+            /*indirizzo?.locality
                 ?: indirizzo?.subAdminArea
                 ?: indirizzo?.adminArea
-                ?: "La tua posizione"
+                ?: "La tua posizione"*/
         } catch (_: Exception) {
-            "La tua posizione"
+            return@withContext null
         }
     }
+}
+
+private fun ottieniNomeLocalitaDaIndirizzo(indirizzo: Address?) : String
+{
+    return (indirizzo?.locality
+        ?: indirizzo?.subAdminArea
+        ?: indirizzo?.adminArea
+        ?: "La tua posizione")
 }
 private data class CandidatoMetaCasuale(
     val nomeCitta: String,

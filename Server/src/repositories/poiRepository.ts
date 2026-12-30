@@ -381,8 +381,9 @@ export async function inizializzaViaggio(userId : number, request: CreaItinerari
 {
 
   return await prisma.$transaction(async (tx) => {
-
-
+    if (request.paese == null)
+      "Italia"
+    
     const utente = await tx.user.findFirst({
       where: { UserId: userId },
     });
