@@ -43,6 +43,7 @@ import kotlin.jvm.java
 import kotlin.reflect.typeOf
 import com.dr3emur.routy.models.ErroreApp
 import com.dr3emur.routy.models.TipoErroreRouty
+import com.dr3emur.routy.screens.ottieniPosizioneAttualeUtente
 
 
 class MainActivity : ComponentActivity() {
@@ -87,9 +88,13 @@ class MainActivity : ComponentActivity() {
                                                     val viaggio = routyViewModel.esplorazioneAttiva
                                                         ?: throw Error("Il viaggio richiesto era null")
 
+                                                    val posizione =
+                                                        ottieniPosizioneAttualeUtente(context = application)
+                                                            ?: throw Exception("Impossibile ottenere le coordinate dell'utente..")
+
                                                     val metaData = ValidazioneAiRequest(
-                                                        longitudine = poiFotocamera.longitudine,
-                                                        latitudine = poiFotocamera.latitudine,
+                                                        longitudine = posizione.longitude,
+                                                        latitudine = posizione.latitude,
                                                         poiId = poiFotocamera.id,
                                                         viaggioId = viaggio.id,
                                                     )

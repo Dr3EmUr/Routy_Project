@@ -1579,7 +1579,7 @@ private fun isPosizioneAttiva(context: Context): Boolean {
 }
 
 @SuppressLint("MissingPermission")
-private suspend fun ottieniPosizioneAttualeUtente(context: Context): Location? {
+suspend fun ottieniPosizioneAttualeUtente(context: Context): Location? {
     val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
         ?: return null
 
