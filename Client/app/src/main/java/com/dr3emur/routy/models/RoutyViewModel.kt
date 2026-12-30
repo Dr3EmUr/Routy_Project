@@ -19,13 +19,21 @@ import com.dr3emur.routy.httpclient.ApiModels.CreaItinerarioResponse
 import com.dr3emur.routy.httpclient.RetrofitClient
 import com.dr3emur.routy.httpclient.TokenManager
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlin.math.roundToInt
 
 class RoutyViewModel(application: Application) : AndroidViewModel(application) {
 
     val tokenManager = TokenManager(application)
-    val routyClient = RetrofitClient.create(tokenManager)
-    val authLayer = AuthLayer(application,routyClient,tokenManager,)
+
+    var serverBaseUrl by mutableStateOf(RetrofitClient.DEFAULT_BASE_URL)
+        private set
+
+    var routyClient = RetrofitClient.create(tokenManager, serverBaseUrl)
+        private set
+
+    var authLayer = AuthLayer(application, routyClient, tokenManager)
+        private set
 
     private val prefs = application.getSharedPreferences("routy_session_prefs", Context.MODE_PRIVATE)
 
@@ -477,5 +485,52 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         esplorazioneAttiva = null
+    }
+    fun aggiornaServerUrl(input: String): String? {
+        val urlNormalizzato = normalizzaBaseUrl(input)
+            ?: return "Indirizzo non valido. Usa es. 192.168.1.10:3000 oppure https://tuo-tunnel.app/"
+
+        if (urlNormalizzato != serverBaseUrl) {
+            viewModelScope.launch { tokenManager.clearToken() }
+        }
+
+        serverBaseUrl = urlNormalizzato
+        ricreaClientRete()
+        return null
+    }
+
+    fun ripristinaServerDefault() {
+        val defaultUrl = RetrofitClient.DEFAULT_BASE_URL
+        if (defaultUrl != serverBaseUrl) {
+            viewModelScope.launch { tokenManager.clearToken() }
+        }
+        serverBaseUrl = defaultUrl
+        ricreaClientRete()
+    }
+
+    private fun ricreaClientRete() {
+        val app = getApplication<Application>()
+        routyClient = RetrofitClient.create(tokenManager, serverBaseUrl)
+        authLayer = AuthLayer(app, routyClient, tokenManager)
+    }
+
+    private fun normalizzaBaseUrl(input: String): String? {
+        val pulito = input.trim()
+        if (pulito.isEmpty()) return null
+
+        val conSchema = if (
+            pulito.startsWith("http://", ignoreCase = true) ||
+            pulito.startsWith("https://", ignoreCase = true)
+        ) {
+            pulito
+        } else {
+            "http://$pulito"
+        }
+
+        val conSlash = if (conSchema.endsWith("/")) conSchema else "$conSchema/"
+        val httpUrl = conSlash.toHttpUrlOrNull() ?: return null
+        if (httpUrl.host.isBlank()) return null
+
+        return httpUrl.toString()
     }
 }

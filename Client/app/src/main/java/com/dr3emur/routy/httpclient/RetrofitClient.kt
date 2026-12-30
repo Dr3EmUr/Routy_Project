@@ -9,20 +9,20 @@ import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 import kotlin.time.toJavaDuration
 
-object RetrofitClient
-{
-    private const val BASE_URL = "http://10.0.2.2:3000"
+object RetrofitClient {
+    const val DEFAULT_BASE_URL = "http://10.0.2.2:3000/"
 
-    fun create(tokenManager: TokenManager, url: String = BASE_URL): ApiInterface {
-
-
+    fun create(
+        tokenManager: TokenManager,
+        baseUrl: String = DEFAULT_BASE_URL
+    ): ApiInterface {
         val okHttpClient = OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(tokenManager))
             .callTimeout(15.toDuration(DurationUnit.SECONDS).toJavaDuration())
             .build()
 
         return Retrofit.Builder()
-            .baseUrl(url)
+            .baseUrl(baseUrl)
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
