@@ -184,15 +184,20 @@ fun ViaggiScreen(
                                         }
                                     },
                                     onEsplora = {
-                                        avviaEsplorazioneVersoServer(
-                                            viewModel = viewModel,
-                                            scope = scope,
-                                            destinazione = viaggio.destinazione,
-                                            numeroTappe = viaggio.tappePreviste,
-                                            latitudine = viaggio.latitudine,
-                                            longitudine = viaggio.longitudine,
-                                            placeId = viaggio.placeId
-                                        )
+                                        viewModel.viewModelScope.launch {
+                                            avviaEsplorazioneVersoServer(
+                                                viewModel = viewModel,
+                                                scope = scope,
+                                                destinazione = viaggio.destinazione,
+                                                numeroTappe = viaggio.numTappeListaDesideri,
+                                                latitudine = viaggio.latitudine,
+                                                longitudine = viaggio.longitudine,
+                                                placeId = viaggio.placeId
+                                            )
+
+                                            viewModel.rimuoviDaListaDesideri(viaggio)
+                                        }
+
                                     }
                                 )
                             } else {
@@ -427,7 +432,7 @@ private fun WishlistViaggioCard(
                 Icon(Icons.Default.Explore, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Esplora ${viaggio.destinazione} (${viaggio.tappePreviste} tappe)",
+                    text = "Esplora ${viaggio.destinazione} (${viaggio.numTappeListaDesideri} tappe)",
                     fontWeight = FontWeight.Bold
                 )
             }

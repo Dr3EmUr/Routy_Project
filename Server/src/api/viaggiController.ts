@@ -55,6 +55,7 @@ function mapViaggioToClient(viaggio: any) {
     latitudine: viaggio.Latitudine,
     longitudine: viaggio.Longitudine,
     puntiDiInteresse: tappe.map((t: any, idx: number) => mapPoiToClient(t, idx)),
+    numTappeListaDesideri: viaggio.NumTappeListaDesideri
   };
 }
 
@@ -242,7 +243,8 @@ viaggiRouter.post("/creaViaggioListaDesideri", authenticateToken ,async (req, re
       Longitudine: reqBody.longitudine,
       Latitudine: reqBody.latitudine,
       UserId : reqUser.userId,
-      StatoViaggio : StatoViaggio.LISTA_DESIDERI
+      StatoViaggio: StatoViaggio.LISTA_DESIDERI,
+      NumTappeListaDesideri : reqBody.numeroLuoghi
     }
   })
 
