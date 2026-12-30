@@ -52,6 +52,8 @@ import com.dr3emur.routy.models.CategoriaViaggio
 import com.dr3emur.routy.models.RoutyViewModel
 import com.dr3emur.routy.models.Viaggio
 import androidx.compose.material.icons.filled.Bolt
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,7 +179,9 @@ fun ViaggiScreen(
                                 WishlistViaggioCard(
                                     viaggio = viaggio,
                                     onRimuoviDesiderio = {
-                                        viewModel.rimuoviDaListaDesideri(viaggio.id)
+                                        viewModel.viewModelScope.launch {
+                                            viewModel.rimuoviDaListaDesideri(viaggio)
+                                        }
                                     },
                                     onEsplora = {
                                         avviaEsplorazioneVersoServer(

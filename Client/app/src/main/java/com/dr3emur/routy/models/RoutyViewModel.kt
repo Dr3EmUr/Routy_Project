@@ -143,7 +143,7 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
                     it.tappePreviste == tappe
         }
 
-        return if (esistenteIndex != -1) {
+        if (esistenteIndex != -1) {
             val viaggio = listaViaggi.get(esistenteIndex)
             try {
                 routyClient.eliminaViaggio(viaggio.id)
@@ -198,9 +198,25 @@ class RoutyViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun rimuoviDaListaDesideri(viaggioId: Int) {
-        listaViaggi.removeAll {
-            it.id == viaggioId && it.categoria == CategoriaViaggio.LISTA_DESIDERI
+    suspend fun rimuoviDaListaDesideri(viaggio: Viaggio) {
+        try {
+            val destNormalizzata = viaggio.destinazione.trim()
+            val esistenteIndex = listaViaggi.indexOfFirst {
+                it.categoria == CategoriaViaggio.LISTA_DESIDERI &&
+                        it.destinazione.equals(destNormalizzata, ignoreCase = true) &&
+                        it.tappePreviste == viaggio.tappePreviste
+            }
+
+            routyClient.eliminaViaggio(viaggio.id)
+            listaViaggi.removeAt(esistenteIndex)
+
+            listaViaggi.removeAll {
+                it.id == viaggio.id && it.categoria == CategoriaViaggio.LISTA_DESIDERI
+            }
+        } catch (ex : Exception)
+        {
+            Log.w("ToggleListaDesideri", "C'è stato un problema nel rimuovere un viaggio dalla lista desideri")
+            Log.w("ToggleListaDesideri",ex.message.toString())
         }
     }
 
