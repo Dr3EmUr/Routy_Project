@@ -35,9 +35,9 @@ export function calculateNumPlacesByCategory(userData : User, numLuoghi : number
     // Sicuramente ci sarà un numero finito di luoghi mancanti. Scorriamo in ordine l'array dei luoghi per categoria
     // e gli aggiungiamo un luogo finchè non avremo abbastanza luoghi da soddisfare la richiesta
     let luoghiMancanti = nLuoghiRichiesti - nLuoghiTot
+    let i = 0;
     while (luoghiMancanti > 0)
     {
-        let i = 0;
         nLuoghi[i] += 1
         luoghiMancanti -= 1
 
