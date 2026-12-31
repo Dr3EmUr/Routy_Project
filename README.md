@@ -89,6 +89,9 @@ Prima di procedere con l'installazione, è necessario disporre dei seguenti stru
 - [PostgreSQL](https://www.postgresql.org/)
 - [Android studio](https://developer.android.com/studio?hl=it)
 
+Inoltre, l'app si basa su API esterne, in particolare quelle di google maps (places, autocomplete, android map) 
+e Gemini, quindi è prima necessario ottenere le rispettive chiavi API
+
 ### Installazione
 
 1. Clonare il repository:
