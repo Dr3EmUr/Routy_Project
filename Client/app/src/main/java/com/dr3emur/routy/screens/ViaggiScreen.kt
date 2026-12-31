@@ -257,7 +257,7 @@ fun ViaggiScreen(
                                         }
 
                                         Text(
-                                            text = "${viaggio.paese} • ${viaggio.periodo}",
+                                            text = viaggio.paese,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

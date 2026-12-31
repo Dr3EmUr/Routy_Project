@@ -129,13 +129,6 @@ object CatalogoBadgeRouty {
             condizione = CondizioneBadge.ViaggiIniziati(10)
         ),
         BadgeDefinizione(
-            id = "special_cambio_rotta",
-            nome = "Cambio di Rotta",
-            requisitoBreve = "Questionario x2",
-            descrizioneSblocco = "Ripeti il questionario delle preferenze dalle Impostazioni per ricalibrare i tuoi gusti di viaggio.",
-            condizione = CondizioneBadge.QuestionarioRifatto
-        ),
-        BadgeDefinizione(
             id = "special_leggenda_routy",
             nome = "Leggenda di Routy",
             requisitoBreve = "100% Badge",
@@ -143,6 +136,10 @@ object CatalogoBadgeRouty {
             condizione = CondizioneBadge.TuttiIBadgeCompletati
         )
     )
+
+    private val badgeOrdinari: List<BadgeDefinizione> by lazy {
+        tuttiIBadge.filter { it.condizione !is CondizioneBadge.TuttiIBadgeCompletati }
+    }
 
     fun isBadgeSbloccato(
         badge: BadgeDefinizione,
@@ -156,7 +153,6 @@ object CatalogoBadgeRouty {
             viaggiCompletati = 0,
             viaggiIniziati = 0
         ),
-        haRifattoQuestionario: Boolean = false
     ): Boolean {
         return when (val cond = badge.condizione) {
             is CondizioneBadge.RaggiungiLivello -> livelloUtente >= cond.livelloRichiesto
@@ -167,25 +163,45 @@ object CatalogoBadgeRouty {
             is CondizioneBadge.PoiTotaliConvalidati -> badgeUserData.poiConvalidati >= cond.numeroPoi
             is CondizioneBadge.ViaggiCompletati -> badgeUserData.viaggiCompletati >= cond.numeroViaggi
             is CondizioneBadge.ViaggiIniziati -> badgeUserData.viaggiIniziati >= cond.numeroViaggi
-            is CondizioneBadge.QuestionarioRifatto -> haRifattoQuestionario
             is CondizioneBadge.TuttiIBadgeCompletati -> {
-                tuttiIBadge
-                    .filter { it.condizione !is CondizioneBadge.TuttiIBadgeCompletati }
-                    .all { altroBadge ->
-                        isBadgeSbloccato(
-                            badge = altroBadge,
-                            livelloUtente = livelloUtente,
-                            badgeUserData = badgeUserData,
-                            haRifattoQuestionario = haRifattoQuestionario
-                        )
-                    }
+                badgeOrdinari.isNotEmpty() && badgeOrdinari.all { altroBadge ->
+                    isBadgeSbloccato(
+                        badge = altroBadge,
+                        livelloUtente = livelloUtente,
+                        badgeUserData = badgeUserData
+                    )
+                }
             }
         }
     }
 
+    /** Restituisce tutti i badge attualmente sbloccati, incluso special_leggenda_routy se completati gli altri 17. */
+    fun badgeSbloccati(
+        livelloUtente: Int,
+        badgeUserData: BadgeUserData
+    ): List<BadgeDefinizione> = tuttiIBadge.filter { badge ->
+        isBadgeSbloccato(
+            badge = badge,
+            livelloUtente = livelloUtente,
+            badgeUserData = badgeUserData
+        )
+    }
+
+    /** Confronta stato prima e dopo la convalida di un POI e restituisce solo i badge appena sbloccati. */
+    fun nuoviBadgeSbloccati(
+        livelloPrima: Int,
+        datiPrima: BadgeUserData,
+        livelloDopo: Int,
+        datiDopo: BadgeUserData
+    ): List<BadgeDefinizione> {
+        val idGiaSbloccati = badgeSbloccati(livelloPrima, datiPrima).map { it.id }.toSet()
+        return badgeSbloccati(livelloDopo, datiDopo).filter { it.id !in idGiaSbloccati }
+    }
+
     fun progressoBadge(
         badge: BadgeDefinizione,
-        badgeUserData: BadgeUserData
+        badgeUserData: BadgeUserData,
+        livelloUtente: Int = 0
     ): Pair<Int, Int>? = when (val cond = badge.condizione) {
         is CondizioneBadge.PoiMuseiConvalidati ->
             badgeUserData.poiMuseiConvalidati.coerceAtMost(cond.numeroPoi) to cond.numeroPoi
@@ -201,9 +217,17 @@ object CatalogoBadgeRouty {
             badgeUserData.viaggiCompletati.coerceAtMost(cond.numeroViaggi) to cond.numeroViaggi
         is CondizioneBadge.ViaggiIniziati ->
             badgeUserData.viaggiIniziati.coerceAtMost(cond.numeroViaggi) to cond.numeroViaggi
-        is CondizioneBadge.RaggiungiLivello,
-        is CondizioneBadge.QuestionarioRifatto,
-        is CondizioneBadge.TuttiIBadgeCompletati -> null
+        is CondizioneBadge.TuttiIBadgeCompletati -> {
+            val sbloccati = badgeOrdinari.count { altroBadge ->
+                isBadgeSbloccato(
+                    badge = altroBadge,
+                    livelloUtente = livelloUtente,
+                    badgeUserData = badgeUserData
+                )
+            }
+            sbloccati to badgeOrdinari.size
+        }
+        is CondizioneBadge.RaggiungiLivello -> null
     }
 }
 
@@ -216,7 +240,6 @@ sealed class CondizioneBadge {
     data class PoiTotaliConvalidati(val numeroPoi: Int) : CondizioneBadge()
     data class ViaggiCompletati(val numeroViaggi: Int) : CondizioneBadge()
     data class ViaggiIniziati(val numeroViaggi: Int) : CondizioneBadge()
-    data object QuestionarioRifatto : CondizioneBadge()
     data object TuttiIBadgeCompletati : CondizioneBadge()
 }
 
